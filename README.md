@@ -12,8 +12,11 @@ A native Android attendance tracker built entirely in **Kotlin** with **Jetpack 
 - Home, Leave, Holiday and Office-hours summaries
 - Configurable office days per week (1–5)
 - Light and dark theme switch
-- Springy press feedback and morphing Material 3 Expressive buttons
-- Expressive typography hierarchy and smooth calendar selection motion
+- Material 3 Expressive 1.5.0 connected, morphing status and schedule toggles
+- Emphasized typography for key dashboard figures and headings
+- Compose-native vibrant time picker
+- Accessible single-select toggle groups
+- Calm spatial motion tuned for a frequently used productivity tool
 - Local persistence with Android SharedPreferences; no account or network required
 
 ## Technology
@@ -28,7 +31,7 @@ A native Android attendance tracker built entirely in **Kotlin** with **Jetpack 
 ## Build
 
 GitHub Actions builds debug and unsigned release APKs on every push to `main`.
-The workflow uploads APKs as artifacts and publishes the **SOAT v0.4** GitHub Release.
+The workflow uploads APKs as artifacts and publishes the **SOAT v0.5** GitHub Release.
 
 ## Storage
 

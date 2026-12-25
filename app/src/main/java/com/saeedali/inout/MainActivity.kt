@@ -1,18 +1,15 @@
 package com.saeedali.inout
 
-import android.app.TimePickerDialog
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -36,12 +33,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -56,27 +57,6 @@ private val Purple = Color(0xFF6045C5)
 private val Teal = Color(0xFF006B61)
 private val Pink = Color(0xFFB93870)
 private val Amber = Color(0xFF805800)
-
-/**
- * Expressive press feedback: quick compression followed by a springy return.
- * Material buttons keep their own ripple, semantics and accessibility behavior.
- */
-@Composable
-private fun bouncePressModifier(interactionSource: MutableInteractionSource): Modifier {
-    val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.94f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessHigh
-        ),
-        label = "expressivePress"
-    )
-    return Modifier.graphicsLayer {
-        scaleX = scale
-        scaleY = scale
-    }
-}
 
 class MainActivity : ComponentActivity() {
     private val records = mutableStateMapOf<String, DayRecord>()
@@ -123,12 +103,6 @@ class MainActivity : ComponentActivity() {
                                 .putString("${date}_out", record.checkOut).apply()
                         }
                     },
-                    onPickTime = { initial, onPicked ->
-                        val parts = initial.split(":")
-                        val hour = parts.getOrNull(0)?.toIntOrNull() ?: Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-                        val minute = parts.getOrNull(1)?.toIntOrNull() ?: Calendar.getInstance().get(Calendar.MINUTE)
-                        TimePickerDialog(this, { _, h, m -> onPicked(String.format(Locale.US, "%02d:%02d", h, m)) }, hour, minute, true).show()
-                    }
                 )
             }
         }
@@ -144,11 +118,13 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun SOATTheme(dark: Boolean, content: @Composable () -> Unit) {
+    // Brand-seeded expressive light palette: container labels use deeper tone-30 hues.
     val light = lightColorScheme(
         primary = Purple, onPrimary = Color.White, primaryContainer = Color(0xFFE7DEFF),
-        onPrimaryContainer = Color(0xFF24105F), secondary = Teal,
-        secondaryContainer = Color(0xFF9EF2E3), onSecondaryContainer = Color(0xFF00201C),
-        tertiary = Pink, tertiaryContainer = Color(0xFFFFD9E6), onTertiaryContainer = Color(0xFF3E0022),
+        onPrimaryContainer = Color(0xFF4F378B), secondary = Teal,
+        secondaryContainer = Color(0xFF9EF2E3), onSecondaryContainer = Color(0xFF004D46),
+        tertiary = Pink, tertiaryContainer = Color(0xFFFFD9E6), onTertiaryContainer = Color(0xFF762344),
+        errorContainer = Color(0xFFF9DEDC), onErrorContainer = Color(0xFF8C1D18),
         surface = Color(0xFFFDF7FF), onSurface = Color(0xFF1D1B21),
         surfaceVariant = Color(0xFFEAE4EE), onSurfaceVariant = Color(0xFF49454F),
         background = Color(0xFFFDF7FF)
@@ -163,24 +139,11 @@ private fun SOATTheme(dark: Boolean, content: @Composable () -> Unit) {
         surfaceVariant = Color(0xFF36343B), onSurfaceVariant = Color(0xFFCAC4D0),
         background = Color(0xFF141218)
     )
-    val baseTypography = Typography()
-    val expressiveTypography = baseTypography.copy(
-        displayLarge = baseTypography.displayLarge.copy(
-            fontWeight = FontWeight.Black,
-            letterSpacing = (-1.1).sp
-        ),
-        headlineLarge = baseTypography.headlineLarge.copy(
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = (-0.6).sp
-        ),
-        titleLarge = baseTypography.titleLarge.copy(fontWeight = FontWeight.Bold),
-        titleMedium = baseTypography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-        labelLarge = baseTypography.labelLarge.copy(fontWeight = FontWeight.Bold)
-    )
     MaterialExpressiveTheme(
         colorScheme = if (dark) night else light,
-        motionScheme = MotionScheme.expressive(),
-        typography = expressiveTypography,
+        // SOAT is a frequent-use productivity app: keep routine spatial motion calm.
+        // Expressive shapes and emphasized type are applied selectively.
+        motionScheme = MotionScheme.standard(),
         content = content
     )
 }
@@ -192,13 +155,13 @@ private fun SOATHome(
     darkTheme: Boolean,
     onThemeChange: (Boolean) -> Unit,
     onOfficeDaysChange: (Int) -> Unit,
-    onRecordChange: (String, DayRecord?) -> Unit,
-    onPickTime: (String, (String) -> Unit) -> Unit
+    onRecordChange: (String, DayRecord?) -> Unit
 ) {
     val today = remember { Calendar.getInstance() }
     var selectedKey by remember { mutableStateOf(dateKey(today)) }
     var month by remember { mutableStateOf(Calendar.getInstance().apply { set(Calendar.DAY_OF_MONTH, 1) }) }
     val selected = records[selectedKey] ?: DayRecord()
+    var timePickerTarget by remember { mutableStateOf<String?>(null) }
     val monthRecords = records.filterKeys { it.startsWith(monthKey(month)) }
     val officeCount = monthRecords.count { (key, record) -> key <= dateKey(today) && record.status == "office" }
     val homeCount = monthRecords.count { (key, record) -> key <= dateKey(today) && record.status == "home" }
@@ -213,30 +176,45 @@ private fun SOATHome(
     val isOffice = selected.status == "office"
     val totalMinutes = monthRecords.filter { it.key <= dateKey(today) && it.value.status == "office" }
         .entries.sumOf { (_, record) -> durationMinutes(record.checkIn, record.checkOut) }
-    val mainActionInteractions = remember { MutableInteractionSource() }
-    val themeInteractions = remember { MutableInteractionSource() }
-    val previousMonthInteractions = remember { MutableInteractionSource() }
-    val nextMonthInteractions = remember { MutableInteractionSource() }
     val hoursText = buildString {
         append(totalMinutes / 60).append("h")
         if (totalMinutes % 60 != 0) append(" ").append(totalMinutes % 60).append("m")
     }
 
-    Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)
-            .padding(top = 18.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Scale the same composition from available width and height.
+        // The clamp keeps compact phones readable and avoids oversized tablet UI.
+        val baseDensity = LocalDensity.current
+        val responsiveScale = minOf(maxWidth.value / 400f, maxHeight.value / 820f)
+            .coerceIn(0.88f, 1.12f)
+
+        CompositionLocalProvider(
+            LocalDensity provides Density(
+                density = baseDensity.density * responsiveScale,
+                fontScale = baseDensity.fontScale
+            )
+        ) {
+            Box(
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .widthIn(max = (620f / responsiveScale).dp)
+                        .background(MaterialTheme.colorScheme.background)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp)
+                        .padding(top = 18.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
         Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f)) {
-                Text(if (isToday) "Today" else dayName(selectedKey), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                Text(if (isToday) "Today" else dayName(selectedKey), style = MaterialTheme.typography.headlineLargeEmphasized, color = MaterialTheme.colorScheme.primary)
                 Text(displayDate(selectedKey), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             FilledTonalIconButton(
                 onClick = { onThemeChange(!darkTheme) },
-                interactionSource = themeInteractions,
-                modifier = bouncePressModifier(themeInteractions).size(52.dp)
+                modifier = Modifier.size(52.dp)
             ) {
                 Icon(if (darkTheme) Icons.Default.LightMode else Icons.Default.DarkMode, contentDescription = "Switch theme")
             }
@@ -255,11 +233,11 @@ private fun SOATHome(
                     onRecordChange(selectedKey, updated)
                 },
                 shapes = ButtonDefaults.shapes(),
-                interactionSource = mainActionInteractions,
-                modifier = bouncePressModifier(mainActionInteractions).fillMaxWidth().height(112.dp),
+                enabled = !(isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isNotBlank()),
+                modifier = Modifier.fillMaxWidth().height(88.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isOffice && selected.checkIn.isNotBlank()) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
-                    contentColor = if (isOffice && selected.checkIn.isNotBlank()) Color.White else MaterialTheme.colorScheme.onPrimary
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 Icon(
@@ -275,41 +253,37 @@ private fun SOATHome(
                         isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isNotBlank() -> "Checked out"
                         isOffice && selected.checkIn.isNotBlank() -> "Check Out"
                         else -> "Check In"
-                    }, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold
+                    }, style = MaterialTheme.typography.titleLargeEmphasized
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-                StatusButton("Office", Icons.Default.Apartment, "office", selected.status, Purple, Modifier.weight(1f)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween), modifier = Modifier.fillMaxWidth().selectableGroup()) {
+                StatusButton("Office", Icons.Default.Apartment, "office", selected.status, 0, Modifier.weight(1f)) {
                     onRecordChange(selectedKey, selected.copy(status = "office"))
                 }
-                StatusButton("Home", Icons.Default.Home, "home", selected.status, Teal, Modifier.weight(1f)) {
+                StatusButton("Home", Icons.Default.Home, "home", selected.status, 1, Modifier.weight(1f)) {
                     onRecordChange(selectedKey, selected.copy(status = "home", checkIn = "", checkOut = ""))
                 }
-                StatusButton("Leave", Icons.Default.BeachAccess, "leave", selected.status, Pink, Modifier.weight(1f)) {
+                StatusButton("Leave", Icons.Default.BeachAccess, "leave", selected.status, 2, Modifier.weight(1f)) {
                     onRecordChange(selectedKey, selected.copy(status = "leave", checkIn = "", checkOut = ""))
                 }
-                StatusButton("Holiday", Icons.Default.Celebration, "holiday", selected.status, Amber, Modifier.weight(1f)) {
+                StatusButton("Holiday", Icons.Default.Celebration, "holiday", selected.status, 3, Modifier.weight(1f)) {
                     onRecordChange(selectedKey, selected.copy(status = "holiday", checkIn = "", checkOut = ""))
                 }
             }
         } else {
             Text("Attendance for selected day", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-                StatusButton("Office", Icons.Default.Apartment, "office", selected.status, Purple, Modifier.weight(1f)) { onRecordChange(selectedKey, selected.copy(status = "office")) }
-                StatusButton("Home", Icons.Default.Home, "home", selected.status, Teal, Modifier.weight(1f)) { onRecordChange(selectedKey, selected.copy(status = "home")) }
-                StatusButton("Leave", Icons.Default.BeachAccess, "leave", selected.status, Pink, Modifier.weight(1f)) { onRecordChange(selectedKey, selected.copy(status = "leave")) }
-                StatusButton("Holiday", Icons.Default.Celebration, "holiday", selected.status, Amber, Modifier.weight(1f)) { onRecordChange(selectedKey, selected.copy(status = "holiday")) }
+            Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween), modifier = Modifier.fillMaxWidth().selectableGroup()) {
+                StatusButton("Office", Icons.Default.Apartment, "office", selected.status, 0, Modifier.weight(1f)) { onRecordChange(selectedKey, selected.copy(status = "office")) }
+                StatusButton("Home", Icons.Default.Home, "home", selected.status, 1, Modifier.weight(1f)) { onRecordChange(selectedKey, selected.copy(status = "home")) }
+                StatusButton("Leave", Icons.Default.BeachAccess, "leave", selected.status, 2, Modifier.weight(1f)) { onRecordChange(selectedKey, selected.copy(status = "leave")) }
+                StatusButton("Holiday", Icons.Default.Celebration, "holiday", selected.status, 3, Modifier.weight(1f)) { onRecordChange(selectedKey, selected.copy(status = "holiday")) }
             }
         }
 
         if (isOffice) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TimeTile("Check in", selected.checkIn, Modifier.weight(1f)) {
-                    onPickTime(selected.checkIn) { onRecordChange(selectedKey, selected.copy(checkIn = it)) }
-                }
-                TimeTile("Check out", selected.checkOut, Modifier.weight(1f)) {
-                    onPickTime(selected.checkOut) { onRecordChange(selectedKey, selected.copy(checkOut = it)) }
-                }
+                TimeTile("Check in", selected.checkIn, Modifier.weight(1f)) { timePickerTarget = "in" }
+                TimeTile("Check out", selected.checkOut, Modifier.weight(1f)) { timePickerTarget = "out" }
             }
         }
         if (selected.status.isNotEmpty()) {
@@ -321,21 +295,20 @@ private fun SOATHome(
         }
 
         Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-            shape = RoundedCornerShape(34.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            shape = RoundedCornerShape(32.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(112.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(officeCount.toString(), fontSize = 48.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onPrimary)
-                    }
+                    Text(
+                        officeCount.toString(),
+                        style = MaterialTheme.typography.displayLargeEmphasized,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                     Spacer(Modifier.width(18.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("of $goal office days", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text("of $goal office days", style = MaterialTheme.typography.titleLargeEmphasized)
                         Spacer(Modifier.height(5.dp))
                         Text(
                             when {
@@ -344,14 +317,14 @@ private fun SOATHome(
                                 else -> "$remaining to go, $remainingWorkdays workdays left."
                             },
                             style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
-                Spacer(Modifier.height(18.dp))
-                LinearWavyProgressIndicator(
+                Spacer(Modifier.height(16.dp))
+                LinearProgressIndicator(
                     progress = { progress },
-                    modifier = Modifier.fillMaxWidth().height(22.dp),
+                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surface
                 )
@@ -360,29 +333,28 @@ private fun SOATHome(
 
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                MetricTile(homeCount.toString(), "Home days", Color(0xFF9EF2E3), Color(0xFF00201C), Modifier.weight(1f))
-                MetricTile(leaveCount.toString(), "Leave days", Color(0xFFFFD9E6), Color(0xFF3E0022), Modifier.weight(1f))
+                MetricTile(homeCount.toString(), "Home days", Modifier.weight(1f))
+                MetricTile(leaveCount.toString(), "Leave days", Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                MetricTile(holidayCount.toString(), "Holidays", Color(0xFFFFDEA8), Color(0xFF271900), Modifier.weight(1f))
-                MetricTile(hoursText, "Office hours", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
+                MetricTile(holidayCount.toString(), "Holidays", Modifier.weight(1f))
+                MetricTile(hoursText, "Office hours", Modifier.weight(1f))
             }
         }
 
         Card(
-            shape = RoundedCornerShape(34.dp),
+            shape = RoundedCornerShape(32.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
         ) {
             Column(Modifier.padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(month.formatMonth(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                    Text(month.formatMonth(), style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.weight(1f))
                     FilledTonalIconButton(
                         onClick = {
                             month = (month.clone() as Calendar).apply { add(Calendar.MONTH, -1) }
                             selectedKey = dateKey(month)
                         },
-                        interactionSource = previousMonthInteractions,
-                        modifier = bouncePressModifier(previousMonthInteractions)
+                        modifier = Modifier
                     ) { Icon(Icons.Default.ChevronLeft, contentDescription = "Previous month") }
                     Spacer(Modifier.width(5.dp))
                     FilledTonalIconButton(
@@ -390,14 +362,13 @@ private fun SOATHome(
                             month = (month.clone() as Calendar).apply { add(Calendar.MONTH, 1) }
                             selectedKey = dateKey(month)
                         },
-                        interactionSource = nextMonthInteractions,
-                        modifier = bouncePressModifier(nextMonthInteractions)
+                        modifier = Modifier
                     ) { Icon(Icons.Default.ChevronRight, contentDescription = "Next month") }
                 }
                 Spacer(Modifier.height(10.dp))
                 Row {
                     listOf("M", "T", "W", "T", "F", "S", "S").forEach {
-                        Text(it, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                        Text(it, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLargeEmphasized)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -422,7 +393,7 @@ private fun SOATHome(
                                     modifier = Modifier.weight(1f)
                                 ) { selectedKey = key }
                             } else {
-                                Spacer(Modifier.weight(1f).height(44.dp))
+                                Spacer(Modifier.weight(1f).height(48.dp))
                             }
                         }
                     }
@@ -432,33 +403,65 @@ private fun SOATHome(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Office days a week", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Office days a week", style = MaterialTheme.typography.titleLargeEmphasized)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                modifier = Modifier.fillMaxWidth().selectableGroup()
+            ) {
                 (1..5).forEach { count ->
-                    val chosen = count == officeDays
-                    val dayInteractions = remember(count) { MutableInteractionSource() }
-                    val bounce = bouncePressModifier(dayInteractions)
-                    if (chosen) {
-                        Button(
-                            onClick = { onOfficeDaysChange(count) },
-                            shapes = ButtonDefaults.shapes(),
-                            interactionSource = dayInteractions,
-                            modifier = Modifier.weight(1f).then(bounce),
-                            contentPadding = PaddingValues(0.dp)
-                        ) { Text(count.toString(), fontWeight = FontWeight.Bold) }
-                    } else {
-                        FilledTonalButton(
-                            onClick = { onOfficeDaysChange(count) },
-                            interactionSource = dayInteractions,
-                            modifier = Modifier.weight(1f).then(bounce),
-                            contentPadding = PaddingValues(0.dp)
-                        ) { Text(count.toString()) }
+                    val position = count - 1
+                    ToggleButton(
+                        checked = officeDays == count,
+                        onCheckedChange = { checked -> if (checked) onOfficeDaysChange(count) },
+                        buttonSize = ToggleButtonSize.Medium,
+                        shapes = when (position) {
+                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            4 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        },
+                        modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                        contentPadding = PaddingValues(horizontal = 0.dp)
+                    ) {
+                        Text(count.toString(), style = MaterialTheme.typography.titleMediumEmphasized)
                     }
                 }
             }
         }
         Text("SOAT · SAZ Office Attendance Tracker", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                }
+            }
+        }
     }
+
+    if (timePickerTarget != null) {
+        val initial = if (timePickerTarget == "in") selected.checkIn else selected.checkOut
+        val parts = initial.split(":")
+        val initialHour = parts.getOrNull(0)?.toIntOrNull()
+            ?: Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val initialMinute = parts.getOrNull(1)?.toIntOrNull()
+            ?: Calendar.getInstance().get(Calendar.MINUTE)
+        val pickerState = rememberTimePickerState(
+            initialHour = initialHour,
+            initialMinute = initialMinute,
+            is24Hour = true
+        )
+        VibrantTimePickerDialog(
+            onDismissRequest = { timePickerTarget = null },
+            confirmButton = {
+                TextButton(onClick = {
+                    val chosen = String.format(Locale.US, "%02d:%02d", pickerState.hour, pickerState.minute)
+                    val updated = if (timePickerTarget == "in") selected.copy(checkIn = chosen)
+                    else selected.copy(checkOut = chosen)
+                    onRecordChange(selectedKey, updated)
+                    timePickerTarget = null
+                }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { timePickerTarget = null }) { Text("Cancel") } }
+        ) {
+            TimePicker(state = pickerState, shapes = TimePickerDefaults.shapes())
+        }
+    }
+
 }
 
 @Composable
@@ -467,60 +470,57 @@ private fun StatusButton(
     icon: ImageVector,
     value: String,
     current: String,
-    accent: Color,
+    position: Int,
     modifier: Modifier,
     onClick: () -> Unit
 ) {
-    val chosen = current == value
-    val interactionSource = remember { MutableInteractionSource() }
     ToggleButton(
-        checked = chosen,
+        checked = current == value,
         onCheckedChange = { checked -> if (checked) onClick() },
-        modifier = modifier.then(bouncePressModifier(interactionSource)).height(76.dp),
-        interactionSource = interactionSource,
-        icon = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
+        buttonSize = ToggleButtonSize.Medium,
+        shapes = when (position) {
+            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+            3 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
         },
+        colors = ToggleButtonDefaults.colors(
+            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        ),
+        modifier = modifier.height(68.dp).semantics { role = Role.RadioButton },
+        icon = { Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp)) },
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
     ) {
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1
-        )
+        Text(label, style = MaterialTheme.typography.labelMediumEmphasized, maxLines = 1)
     }
 }
-
 @Composable
 private fun TimeTile(label: String, time: String, modifier: Modifier, onClick: () -> Unit) {
-    val interactionSource = remember { MutableInteractionSource() }
     Surface(
         modifier = modifier
-            .then(bouncePressModifier(interactionSource))
-            .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 8.dp, bottomEnd = 8.dp))
-            .clickable(interactionSource = interactionSource, onClick = onClick),
-        color = MaterialTheme.colorScheme.surfaceVariant
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(20.dp)
     ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(time.ifBlank { "Set time" }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(time.ifBlank { "Set time" }, style = MaterialTheme.typography.titleLargeEmphasized)
         }
     }
 }
 
 @Composable
-private fun MetricTile(value: String, label: String, background: Color, foreground: Color, modifier: Modifier) {
-    Column(
-        modifier.height(112.dp).clip(RoundedCornerShape(26.dp)).background(background).padding(16.dp),
-        verticalArrangement = Arrangement.Center
+private fun MetricTile(value: String, label: String, modifier: Modifier) {
+    Surface(
+        modifier = modifier.height(104.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant
     ) {
-        Text(value, fontSize = 30.sp, fontWeight = FontWeight.Black, color = foreground)
-        Text(label, style = MaterialTheme.typography.labelLarge, color = foreground)
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.Center) {
+            Text(value, style = MaterialTheme.typography.headlineMediumEmphasized, color = MaterialTheme.colorScheme.onSurface)
+            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -533,10 +533,9 @@ private fun CalendarDay(
     modifier: Modifier,
     onClick: () -> Unit
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val animatedCorner by androidx.compose.animation.core.animateDpAsState(
+    val animatedCorner by animateDpAsState(
         targetValue = if (selected) 14.dp else 24.dp,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "calendarDayShape"
     )
     val tint = when (status) {
@@ -548,14 +547,13 @@ private fun CalendarDay(
     }
     val textColor = if (status.isNotEmpty()) Color.White else MaterialTheme.colorScheme.onSurface
     Box(
-        modifier.height(44.dp)
-            .then(bouncePressModifier(interactionSource))
+        modifier.height(48.dp)
             .clip(RoundedCornerShape(animatedCorner))
             .background(if (status.isNotEmpty()) tint else if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-            .clickable(interactionSource = interactionSource, onClick = onClick),
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(day.toString(), color = if (status.isNotEmpty()) textColor else MaterialTheme.colorScheme.onSurface, fontWeight = if (today || selected) FontWeight.ExtraBold else FontWeight.Medium)
+        Text(day.toString(), color = if (status.isNotEmpty()) textColor else MaterialTheme.colorScheme.onSurface, style = if (today || selected) MaterialTheme.typography.titleSmallEmphasized else MaterialTheme.typography.labelLarge)
         if (today && !selected) {
             Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
         }
