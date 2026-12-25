@@ -1,4 +1,4 @@
-name: Build and publish SOAT v0.4
+name: Build and publish SOAT v0.5
 
 on:
   push:
@@ -44,26 +44,29 @@ jobs:
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: SOAT-Android-0.4
+          name: SOAT-Android-0.5
           path: |
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
 
-      - name: Publish GitHub Release v0.4
+      - name: Publish GitHub Release v0.5
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4
-          name: SOAT v0.4
+          tag_name: v0.5
+          name: SOAT v0.5
           target_commitish: ${{ github.sha }}
           body: |
-            ## SOAT 0.4
+            ## SOAT 0.5
 
             SAZ Office Attendance Tracker
 
             - Native Kotlin Android app
-            - Jetpack Compose + Material 3 Expressive
+            - Jetpack Compose + Material 3 Expressive 1.5.0
+            - Connected morphing toggle buttons and emphasized typography
+            - Compose-native vibrant time picker
+            - Calm standard spatial motion for frequent-use attendance workflows
             - Office / Home / Leave / Holiday tracking
             - Monthly calendar and attendance summary
             - Office-days-per-week setting
