@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("inout_attendance", MODE_PRIVATE)
-        officeDays = prefs.getInt("office_days", 5)
+        officeDays = prefs.getInt("office_days", 3).coerceIn(1, 5)
         darkTheme = prefs.getBoolean("theme_dark", false)
         prefs.all.forEach { (key, value) ->
             if (key.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && value is String) {
