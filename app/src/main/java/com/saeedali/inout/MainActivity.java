@@ -81,7 +81,7 @@ public class MainActivity extends Activity {
         String today = new SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(now.getTime());
         TextView eyebrow = text("TODAY",12,GREEN,true); add(page,eyebrow,5);
         add(page,text(today,15,MUTED,false),18);
-        TextView brand = text("InOut",32,INK,true); add(page,brand,18);
+        TextView brand = text("SOAT",32,INK,true); add(page,brand,18);
 
         LinearLayout progress = card();
         TextView progressLabel=text("OFFICE ATTENDANCE",11,MUTED,true); add(progress,progressLabel,8);
