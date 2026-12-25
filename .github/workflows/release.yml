@@ -1,4 +1,4 @@
-name: Build and publish InOut v0.1
+name: Build and publish SOAT v0.1
 
 on:
   push:
@@ -19,8 +19,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
       - name: Install Android platform
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Install Gradle
@@ -33,7 +31,7 @@ jobs:
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: InOut-Android-0.1
+          name: SOAT-Android-0.1
           path: |
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/release/app-release-unsigned.apk
@@ -43,12 +41,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.1
-          name: InOut v0.1
+          name: SOAT v0.1
           target_commitish: ${{ github.sha }}
           body: |
-            ## InOut 0.1
+            ## SOAT 0.1
 
-            First Android release of the offline-first office attendance tracker.
+            SAZ Office Attendance Tracker
+
+            First Android release of SAZ Office Attendance Tracker.
 
             - Android 6.0+ (API 23+)
             - Office / Home / Leave / Holiday tracking
