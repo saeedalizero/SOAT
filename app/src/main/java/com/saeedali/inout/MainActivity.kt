@@ -536,7 +536,18 @@ private fun TimeTile(label: String, time: String, modifier: Modifier, onClick: (
         Column {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
                 Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-         @Composable
+                Spacer(Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(time.toDisplayTime(), style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.weight(1f))
+                    Icon(Icons.Default.ExpandMore, contentDescription = "Choose $label time", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Box(Modifier.fillMaxWidth().height(3.dp).background(MaterialTheme.colorScheme.primary))
+        }
+    }
+}
+
+@Composable
 private fun MetricTile(
     value: String,
     label: String,
