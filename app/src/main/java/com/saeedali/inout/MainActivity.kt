@@ -191,10 +191,13 @@ private fun SOATHome(
         CompositionLocalProvider(
             LocalDensity provides Density(
                 density = baseDensity.density * responsiveScale,
-                fontScale = baseDensity.fontScale * responsiveScale
+                fontScale = baseDensity.fontScale
             )
         ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Box(
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                contentAlignment = Alignment.TopCenter
+            ) {
                 Column(
                     Modifier.fillMaxWidth()
                         .widthIn(max = (620f / responsiveScale).dp)
