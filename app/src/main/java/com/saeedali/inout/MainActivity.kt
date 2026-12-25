@@ -436,10 +436,23 @@ private fun SOATHome(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (1..5).forEach { count ->
                     val chosen = count == officeDays
+                    val dayInteractions = remember(count) { MutableInteractionSource() }
+                    val bounce = bouncePressModifier(dayInteractions)
                     if (chosen) {
-                        Button(onClick = { onOfficeDaysChange(count) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp)) { Text(count.toString(), fontWeight = FontWeight.Bold) }
+                        Button(
+                            onClick = { onOfficeDaysChange(count) },
+                            shapes = ButtonDefaults.shapes(),
+                            interactionSource = dayInteractions,
+                            modifier = Modifier.weight(1f).then(bounce),
+                            contentPadding = PaddingValues(0.dp)
+                        ) { Text(count.toString(), fontWeight = FontWeight.Bold) }
                     } else {
-                        FilledTonalButton(onClick = { onOfficeDaysChange(count) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp)) { Text(count.toString()) }
+                        FilledTonalButton(
+                            onClick = { onOfficeDaysChange(count) },
+                            interactionSource = dayInteractions,
+                            modifier = Modifier.weight(1f).then(bounce),
+                            contentPadding = PaddingValues(0.dp)
+                        ) { Text(count.toString()) }
                     }
                 }
             }
