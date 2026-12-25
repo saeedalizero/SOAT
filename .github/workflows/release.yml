@@ -68,7 +68,7 @@ jobs:
             - Monthly calendar and attendance summary
             - Office-days-per-week setting
             - Local on-device storage
-            - Android 6.0+ (API 23+)
+            - Android 7.0+ (API 24+)
 
             Download the debug APK to install directly. The release APK is unsigned.
           files: |
