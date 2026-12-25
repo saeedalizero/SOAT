@@ -2,7 +2,7 @@
     <application
         android:allowBackup="true"
         android:label="InOut"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:theme="@style/AppTheme"
         android:supportsRtl="true">
         <activity
             android:name=".MainActivity"
