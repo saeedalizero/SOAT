@@ -167,7 +167,7 @@ private fun SOATHome(
     val isToday = selectedKey == dateKey(today)
     val isOffice = selected.status == "office"
     val totalMinutes = monthRecords.filter { it.key <= dateKey(today) && it.value.status == "office" }
-        .sumOf { (_, record) -> durationMinutes(record.checkIn, record.checkOut) }
+        .entries.sumOf { (_, record) -> durationMinutes(record.checkIn, record.checkOut) }
     val hoursText = buildString {
         append(totalMinutes / 60).append("h")
         if (totalMinutes % 60 != 0) append(" ").append(totalMinutes % 60).append("m")
