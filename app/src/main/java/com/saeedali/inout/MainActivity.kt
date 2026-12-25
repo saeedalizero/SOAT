@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -35,10 +36,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selectableGroup
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -178,12 +181,29 @@ private fun SOATHome(
         if (totalMinutes % 60 != 0) append(" ").append(totalMinutes % 60).append("m")
     }
 
-    Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)
-            .padding(top = 18.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Scale the same composition from available width and height.
+        // The clamp keeps compact phones readable and avoids oversized tablet UI.
+        val baseDensity = LocalDensity.current
+        val responsiveScale = minOf(maxWidth.value / 400f, maxHeight.value / 820f)
+            .coerceIn(0.88f, 1.12f)
+
+        CompositionLocalProvider(
+            LocalDensity provides Density(
+                density = baseDensity.density * responsiveScale,
+                fontScale = baseDensity.fontScale * responsiveScale
+            )
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .widthIn(max = (620f / responsiveScale).dp)
+                        .background(MaterialTheme.colorScheme.background)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp)
+                        .padding(top = 18.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
         Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f)) {
                 Text(if (isToday) "Today" else dayName(selectedKey), style = MaterialTheme.typography.headlineLargeEmphasized, color = MaterialTheme.colorScheme.primary)
@@ -405,6 +425,9 @@ private fun SOATHome(
             }
         }
         Text("SOAT · SAZ Office Attendance Tracker", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                }
+            }
+        }
     }
 
     if (timePickerTarget != null) {
