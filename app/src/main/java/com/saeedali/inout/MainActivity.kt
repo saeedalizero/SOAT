@@ -380,7 +380,7 @@ private fun SOATHome(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Office days a week", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+            Text("Office days a week", style = MaterialTheme.typography.titleLargeEmphasized)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                 modifier = Modifier.fillMaxWidth().selectableGroup()
