@@ -1,4 +1,4 @@
-name: Build and publish SOAT v0.3
+name: Build and publish SOAT v0.4
 
 on:
   push:
@@ -44,21 +44,21 @@ jobs:
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: SOAT-Android-0.3
+          name: SOAT-Android-0.4
           path: |
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
 
-      - name: Publish GitHub Release v0.3
+      - name: Publish GitHub Release v0.4
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3
-          name: SOAT v0.3
+          tag_name: v0.4
+          name: SOAT v0.4
           target_commitish: ${{ github.sha }}
           body: |
-            ## SOAT 0.3
+            ## SOAT 0.4
 
             SAZ Office Attendance Tracker
 
