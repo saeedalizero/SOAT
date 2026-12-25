@@ -1,3 +1,5 @@
-# Keep GitHub Linguist's primary language badge aligned with the source code.
-*.kt linguist-language=Kotlin
-*.java linguist-language=-Java
+# Mark all app source as Kotlin for GitHub's Linguist language statistics.
+*.kt linguist-language=Kotlin linguist-detectable=true
+
+# Java is not used by this project.
+*.java linguist-detectable=false
