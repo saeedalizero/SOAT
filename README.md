@@ -21,7 +21,7 @@ A native Android attendance tracker built entirely in **Kotlin** with **Jetpack 
 - Material 3 Expressive 1.5.0
 - Android Gradle Plugin 9.4.0 / Gradle 9.6.0
 - JDK 17
-- Compile SDK 37.1; minimum SDK 23 (Android 6.0)
+- Compile SDK 37.1; minimum SDK 24 (Android 7.0)
 
 ## Build
 
