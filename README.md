@@ -1,6 +1,6 @@
-# InOut — Office Attendance
+# SOAT — SAZ Office Attendance Tracker
 
-An offline-first office attendance tracker for Android 6.0+ (API 23+).
+An SAZ Office Attendance Tracker for Android 6.0+ (API 23+).
 
 ## Version
 0.1
@@ -15,7 +15,7 @@ An offline-first office attendance tracker for Android 6.0+ (API 23+).
 
 ## Build
 GitHub Actions builds the debug and release APKs on every push to `main`.
-The workflow publishes the installable APKs as the **InOut v0.1** GitHub Release.
+The workflow publishes the installable APKs as the **SOAT v0.1** GitHub Release.
 
 ## Compatibility
 - Minimum SDK: 23 (Android 6.0 Marshmallow)
