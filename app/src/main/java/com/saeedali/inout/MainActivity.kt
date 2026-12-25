@@ -345,7 +345,7 @@ private fun SOATHome(
                 Spacer(Modifier.height(10.dp))
                 Row {
                     listOf("M", "T", "W", "T", "F", "S", "S").forEach {
-                        Text(it, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                        Text(it, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLargeEmphasized)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -527,7 +527,7 @@ private fun CalendarDay(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(day.toString(), color = if (status.isNotEmpty()) textColor else MaterialTheme.colorScheme.onSurface, fontWeight = if (today || selected) FontWeight.ExtraBold else FontWeight.Medium)
+        Text(day.toString(), color = if (status.isNotEmpty()) textColor else MaterialTheme.colorScheme.onSurface, style = if (today || selected) MaterialTheme.typography.titleSmallEmphasized else MaterialTheme.typography.labelLarge)
         if (today && !selected) {
             Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
         }
