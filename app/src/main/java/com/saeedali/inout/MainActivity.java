@@ -180,6 +180,8 @@ public class MainActivity extends Activity {
     }
     private int remainingWorkdays(Calendar now){
         Calendar c=(Calendar)now.clone(); int n=0;
+        int todayWeekday=(c.get(Calendar.DAY_OF_WEEK)+5)%7;
+        if(todayWeekday<officeDaysPerWeek)n++;
         while(c.get(Calendar.DAY_OF_MONTH)<c.getActualMaximum(Calendar.DAY_OF_MONTH)){
             c.add(Calendar.DAY_OF_MONTH,1);int wd=(c.get(Calendar.DAY_OF_WEEK)+5)%7;if(wd<officeDaysPerWeek)n++;
         } return n;
