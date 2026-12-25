@@ -4,8 +4,12 @@ import android.app.TimePickerDialog
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -32,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -51,6 +56,27 @@ private val Purple = Color(0xFF6045C5)
 private val Teal = Color(0xFF006B61)
 private val Pink = Color(0xFFB93870)
 private val Amber = Color(0xFF805800)
+
+/**
+ * Expressive press feedback: quick compression followed by a springy return.
+ * Material buttons keep their own ripple, semantics and accessibility behavior.
+ */
+@Composable
+private fun bouncePressModifier(interactionSource: MutableInteractionSource): Modifier {
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioLowBouncy,
+            stiffness = Spring.StiffnessHigh
+        ),
+        label = "expressivePress"
+    )
+    return Modifier.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
 
 class MainActivity : ComponentActivity() {
     private val records = mutableStateMapOf<String, DayRecord>()
@@ -137,7 +163,26 @@ private fun SOATTheme(dark: Boolean, content: @Composable () -> Unit) {
         surfaceVariant = Color(0xFF36343B), onSurfaceVariant = Color(0xFFCAC4D0),
         background = Color(0xFF141218)
     )
-    MaterialExpressiveTheme(colorScheme = if (dark) night else light, content = content)
+    val baseTypography = Typography()
+    val expressiveTypography = baseTypography.copy(
+        displayLarge = baseTypography.displayLarge.copy(
+            fontWeight = FontWeight.Black,
+            letterSpacing = (-1.1).sp
+        ),
+        headlineLarge = baseTypography.headlineLarge.copy(
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = (-0.6).sp
+        ),
+        titleLarge = baseTypography.titleLarge.copy(fontWeight = FontWeight.Bold),
+        titleMedium = baseTypography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        labelLarge = baseTypography.labelLarge.copy(fontWeight = FontWeight.Bold)
+    )
+    MaterialExpressiveTheme(
+        colorScheme = if (dark) night else light,
+        motionScheme = MotionScheme.expressive(),
+        typography = expressiveTypography,
+        content = content
+    )
 }
 
 @Composable
@@ -168,6 +213,10 @@ private fun SOATHome(
     val isOffice = selected.status == "office"
     val totalMinutes = monthRecords.filter { it.key <= dateKey(today) && it.value.status == "office" }
         .entries.sumOf { (_, record) -> durationMinutes(record.checkIn, record.checkOut) }
+    val mainActionInteractions = remember { MutableInteractionSource() }
+    val themeInteractions = remember { MutableInteractionSource() }
+    val previousMonthInteractions = remember { MutableInteractionSource() }
+    val nextMonthInteractions = remember { MutableInteractionSource() }
     val hoursText = buildString {
         append(totalMinutes / 60).append("h")
         if (totalMinutes % 60 != 0) append(" ").append(totalMinutes % 60).append("m")
@@ -186,7 +235,8 @@ private fun SOATHome(
             }
             FilledTonalIconButton(
                 onClick = { onThemeChange(!darkTheme) },
-                modifier = Modifier.size(52.dp)
+                interactionSource = themeInteractions,
+                modifier = bouncePressModifier(themeInteractions).size(52.dp)
             ) {
                 Icon(if (darkTheme) Icons.Default.LightMode else Icons.Default.DarkMode, contentDescription = "Switch theme")
             }
@@ -204,8 +254,9 @@ private fun SOATHome(
                     }
                     onRecordChange(selectedKey, updated)
                 },
-                modifier = Modifier.fillMaxWidth().height(112.dp),
-                shape = RoundedCornerShape(38.dp),
+                shapes = ButtonDefaults.shapes(),
+                interactionSource = mainActionInteractions,
+                modifier = bouncePressModifier(mainActionInteractions).fillMaxWidth().height(112.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (isOffice && selected.checkIn.isNotBlank()) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
                     contentColor = if (isOffice && selected.checkIn.isNotBlank()) Color.White else MaterialTheme.colorScheme.onPrimary
@@ -325,15 +376,23 @@ private fun SOATHome(
             Column(Modifier.padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(month.formatMonth(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-                    FilledTonalIconButton(onClick = {
-                        month = (month.clone() as Calendar).apply { add(Calendar.MONTH, -1) }
-                        selectedKey = dateKey(month)
-                    }) { Icon(Icons.Default.ChevronLeft, contentDescription = "Previous month") }
+                    FilledTonalIconButton(
+                        onClick = {
+                            month = (month.clone() as Calendar).apply { add(Calendar.MONTH, -1) }
+                            selectedKey = dateKey(month)
+                        },
+                        interactionSource = previousMonthInteractions,
+                        modifier = bouncePressModifier(previousMonthInteractions)
+                    ) { Icon(Icons.Default.ChevronLeft, contentDescription = "Previous month") }
                     Spacer(Modifier.width(5.dp))
-                    FilledTonalIconButton(onClick = {
-                        month = (month.clone() as Calendar).apply { add(Calendar.MONTH, 1) }
-                        selectedKey = dateKey(month)
-                    }) { Icon(Icons.Default.ChevronRight, contentDescription = "Next month") }
+                    FilledTonalIconButton(
+                        onClick = {
+                            month = (month.clone() as Calendar).apply { add(Calendar.MONTH, 1) }
+                            selectedKey = dateKey(month)
+                        },
+                        interactionSource = nextMonthInteractions,
+                        modifier = bouncePressModifier(nextMonthInteractions)
+                    ) { Icon(Icons.Default.ChevronRight, contentDescription = "Next month") }
                 }
                 Spacer(Modifier.height(10.dp))
                 Row {
@@ -377,10 +436,23 @@ private fun SOATHome(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (1..5).forEach { count ->
                     val chosen = count == officeDays
+                    val dayInteractions = remember(count) { MutableInteractionSource() }
+                    val bounce = bouncePressModifier(dayInteractions)
                     if (chosen) {
-                        Button(onClick = { onOfficeDaysChange(count) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp)) { Text(count.toString(), fontWeight = FontWeight.Bold) }
+                        Button(
+                            onClick = { onOfficeDaysChange(count) },
+                            shapes = ButtonDefaults.shapes(),
+                            interactionSource = dayInteractions,
+                            modifier = Modifier.weight(1f).then(bounce),
+                            contentPadding = PaddingValues(0.dp)
+                        ) { Text(count.toString(), fontWeight = FontWeight.Bold) }
                     } else {
-                        FilledTonalButton(onClick = { onOfficeDaysChange(count) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp)) { Text(count.toString()) }
+                        FilledTonalButton(
+                            onClick = { onOfficeDaysChange(count) },
+                            interactionSource = dayInteractions,
+                            modifier = Modifier.weight(1f).then(bounce),
+                            contentPadding = PaddingValues(0.dp)
+                        ) { Text(count.toString()) }
                     }
                 }
             }
@@ -400,10 +472,12 @@ private fun StatusButton(
     onClick: () -> Unit
 ) {
     val chosen = current == value
+    val interactionSource = remember { MutableInteractionSource() }
     ToggleButton(
         checked = chosen,
         onCheckedChange = { checked -> if (checked) onClick() },
-        modifier = modifier.height(76.dp),
+        modifier = modifier.then(bouncePressModifier(interactionSource)).height(76.dp),
+        interactionSource = interactionSource,
         icon = {
             Icon(
                 imageVector = icon,
@@ -411,11 +485,11 @@ private fun StatusButton(
                 modifier = Modifier.size(18.dp)
             )
         },
-        contentPadding = PaddingValues(horizontal = 5.dp, vertical = 8.dp)
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
     ) {
         Text(
             text = label,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1
         )
@@ -424,8 +498,12 @@ private fun StatusButton(
 
 @Composable
 private fun TimeTile(label: String, time: String, modifier: Modifier, onClick: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
-        modifier = modifier.clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 5.dp, bottomEnd = 5.dp)).clickable(onClick = onClick),
+        modifier = modifier
+            .then(bouncePressModifier(interactionSource))
+            .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 8.dp, bottomEnd = 8.dp))
+            .clickable(interactionSource = interactionSource, onClick = onClick),
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
@@ -455,6 +533,12 @@ private fun CalendarDay(
     modifier: Modifier,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val animatedCorner by androidx.compose.animation.core.animateDpAsState(
+        targetValue = if (selected) 14.dp else 24.dp,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "calendarDayShape"
+    )
     val tint = when (status) {
         "office" -> Purple
         "home" -> Teal
@@ -464,9 +548,11 @@ private fun CalendarDay(
     }
     val textColor = if (status.isNotEmpty()) Color.White else MaterialTheme.colorScheme.onSurface
     Box(
-        modifier.height(44.dp).clip(RoundedCornerShape(if (selected) 14.dp else 22.dp))
+        modifier.height(44.dp)
+            .then(bouncePressModifier(interactionSource))
+            .clip(RoundedCornerShape(animatedCorner))
             .background(if (status.isNotEmpty()) tint else if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-            .clickable(onClick = onClick),
+            .clickable(interactionSource = interactionSource, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(day.toString(), color = if (status.isNotEmpty()) textColor else MaterialTheme.colorScheme.onSurface, fontWeight = if (today || selected) FontWeight.ExtraBold else FontWeight.Medium)
