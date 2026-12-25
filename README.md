@@ -1,25 +1,33 @@
 # SOAT — SAZ Office Attendance Tracker
 
-An SAZ Office Attendance Tracker for Android 6.0+ (API 23+).
-
-## Version
-0.1
+A native Android attendance tracker built entirely in **Kotlin** with **Jetpack Compose** and **Material 3 Expressive**.
 
 ## Features
-- Today overview with office-day progress and workdays remaining
-- Office, Home, Leave and Holiday attendance statuses
-- Monthly calendar with saved attendance indicators
-- Office-days-per-week setting
-- Monthly attendance summary and office-hours total
+
+- Single-page attendance dashboard (no bottom navigation)
+- Check In / Check Out with saved times
+- Office, Home, Leave and Holiday statuses
+- Monthly calendar with selectable dates and attendance colors
+- Monthly office-day target and animated wavy progress
+- Home, Leave, Holiday and Office-hours summaries
+- Configurable office days per week (1–5)
+- Light and dark theme switch
 - Local persistence with Android SharedPreferences; no account or network required
 
+## Technology
+
+- Kotlin 2.5.0 (no Java source files)
+- Jetpack Compose 1.13
+- Material 3 Expressive 1.5.0
+- Android Gradle Plugin 9.4.0 / Gradle 9.6.0
+- JDK 17
+- Compile SDK 37.1; minimum SDK 23 (Android 6.0)
+
 ## Build
-GitHub Actions builds the debug and release APKs on every push to `main`.
-The workflow publishes the installable APKs as the **SOAT v0.1** GitHub Release.
 
-## Compatibility
-- Minimum SDK: 23 (Android 6.0 Marshmallow)
-- Target SDK: 35
-- Java 17 / Gradle 8.9
+GitHub Actions builds debug and unsigned release APKs on every push to `main`.
+The workflow uploads APKs as artifacts and publishes the **SOAT v0.2** GitHub Release.
 
-The app is implemented natively in Java and uses platform UI components to keep the minimum Android version low.
+## Storage
+
+Attendance and theme settings are stored locally on the device using SharedPreferences.

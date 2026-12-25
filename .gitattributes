@@ -1,0 +1,3 @@
+# Keep GitHub Linguist's primary language badge aligned with the source code.
+*.kt linguist-language=Kotlin
+*.java linguist-language=-Java

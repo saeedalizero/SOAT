@@ -1,4 +1,4 @@
-name: Build and publish SOAT v0.1
+name: Build and publish SOAT v0.2
 
 on:
   push:
@@ -14,11 +14,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Install Android SDK packages
         shell: bash
         run: |
@@ -28,41 +30,45 @@ jobs:
             exit 1
           fi
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          "$SDKMANAGER" --install "platforms;android-37-ext1" "build-tools;36.0.0" "platform-tools"
+
       - name: Install Gradle
         run: |
-          curl -fsSLo /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
+          curl -fsSLo /tmp/gradle.zip https://services.gradle.org/distributions/gradle-9.6.0-bin.zip
           unzip -q /tmp/gradle.zip -d /opt
-          echo "/opt/gradle-8.9/bin" >> "$GITHUB_PATH"
+          echo "/opt/gradle-9.6.0/bin" >> "$GITHUB_PATH"
+
       - name: Build APKs
         run: gradle --no-daemon assembleDebug assembleRelease
+
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: SOAT-Android-0.1
+          name: SOAT-Android-0.2
           path: |
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
-      - name: Publish GitHub Release v0.1
+
+      - name: Publish GitHub Release v0.2
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1
-          name: SOAT v0.1
+          tag_name: v0.2
+          name: SOAT v0.2
           target_commitish: ${{ github.sha }}
           body: |
-            ## SOAT 0.1
+            ## SOAT 0.2
 
             SAZ Office Attendance Tracker
 
-            First Android release of SAZ Office Attendance Tracker.
-
-            - Android 6.0+ (API 23+)
+            - Native Kotlin Android app
+            - Jetpack Compose + Material 3 Expressive
             - Office / Home / Leave / Holiday tracking
             - Monthly calendar and attendance summary
             - Office-days-per-week setting
             - Local on-device storage
+            - Android 6.0+ (API 23+)
 
             Download the debug APK to install directly. The release APK is unsigned.
           files: |

@@ -65,7 +65,7 @@ class MainActivity : ComponentActivity() {
         prefs.all.forEach { (key, value) ->
             if (key.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && value is String) {
                 records[key] = DayRecord(
-                    status = value,
+                    status = value.lowercase(Locale.US),
                     checkIn = prefs.getString("${key}_in", "") ?: "",
                     checkOut = prefs.getString("${key}_out", "") ?: ""
                 )
@@ -137,7 +137,7 @@ private fun SOATTheme(dark: Boolean, content: @Composable () -> Unit) {
         surfaceVariant = Color(0xFF36343B), onSurfaceVariant = Color(0xFFCAC4D0),
         background = Color(0xFF141218)
     )
-    MaterialTheme(colorScheme = if (dark) night else light, content = content)
+    MaterialExpressiveTheme(colorScheme = if (dark) night else light, content = content)
 }
 
 @Composable
@@ -298,9 +298,9 @@ private fun SOATHome(
                     }
                 }
                 Spacer(Modifier.height(18.dp))
-                LinearProgressIndicator(
+                LinearWavyProgressIndicator(
                     progress = { progress },
-                    modifier = Modifier.fillMaxWidth().height(10.dp).clip(CircleShape),
+                    modifier = Modifier.fillMaxWidth().height(22.dp),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surface
                 )
@@ -400,17 +400,25 @@ private fun StatusButton(
     onClick: () -> Unit
 ) {
     val chosen = current == value
-    Column(
-        modifier = modifier.height(82.dp).clip(
-            RoundedCornerShape(topStart = if (chosen) 28.dp else 14.dp, topEnd = 14.dp, bottomStart = 14.dp, bottomEnd = if (chosen) 28.dp else 14.dp)
-        ).background(if (chosen) accent else MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(onClick = onClick).padding(horizontal = 2.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    ToggleButton(
+        checked = chosen,
+        onCheckedChange = { checked -> if (checked) onClick() },
+        modifier = modifier.height(76.dp),
+        icon = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+        },
+        contentPadding = PaddingValues(horizontal = 5.dp, vertical = 8.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = if (chosen) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(4.dp))
-        Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (chosen) Color.White else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
     }
 }
 
