@@ -1,4 +1,4 @@
-name: Build and publish SOAT v0.11
+name: Build and publish SOAT v0.12
 
 on:
   push:
@@ -84,7 +84,7 @@ jobs:
       - name: Upload CI preview APK (not for app updates)
         uses: actions/upload-artifact@v4
         with:
-          name: SOAT-Android-0.11-preview
+          name: SOAT-Android-0.12-preview
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -93,32 +93,29 @@ jobs:
         if: steps.signing.outputs.configured == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: SOAT-Android-0.11-release
+          name: SOAT-Android-0.12-release
           path: |
             app/build/outputs/apk/release/app-release.apk
             app/build/outputs/apk/release/app-release.apk.sha256
           if-no-files-found: error
           retention-days: 90
 
-      - name: Publish signed GitHub Release v0.11
+      - name: Publish signed GitHub Release v0.12
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && steps.signing.outputs.configured == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.11
-          name: SOAT v0.11
+          tag_name: v0.12
+          name: SOAT v0.12
           target_commitish: ${{ github.sha }}
           body: |
-            ## SOAT 0.11
+            ## SOAT 0.12
 
             SAZ Office Attendance Tracker
 
-            - Reference-matched segmented pills with rounded outer ends and compact inner joins
-            - Smooth 12-scallop progress badge with curved edges
-            - Spring-based pressed morphing and coordinated neighboring-button compression
-            - Roboto Flex typography and Material Symbols Rounded
-            - Office / Home / Leave / Holiday tracking
-            - Monthly calendar, attendance summary, and office-days-per-week selector
-            - Persistent, keystore-backed APK signing for in-place updates
+            - HTML-matched bouncy Check in / Check out press feedback, with 95% press scale and springing 24dp pressed corners
+            - Animated punch-button colors and Check in / Check out state morphing
+            - Existing 12-hour clock, persistent theme selector and HTML-matched light/dark UI
+            - Office / Home / Leave / Holiday tracking with monthly calendar and attendance summary
             - Android 7.0+ (API 24+)
 
             Install the signed app-release.apk. Future updates must use the same signing keystore.
@@ -127,25 +124,25 @@ jobs:
             app/build/outputs/apk/release/app-release.apk.sha256
           overwrite_files: true
 
-      - name: Publish one-time migration GitHub Release v0.11 (debug-signed)
+      - name: Publish one-time migration GitHub Release v0.12 (debug-signed)
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && steps.signing.outputs.configured != 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.11
-          name: SOAT v0.11
+          tag_name: v0.12
+          name: SOAT v0.12
           target_commitish: ${{ github.sha }}
           body: |
-            ## SOAT 0.11 — HTML reference-matched attendance tracker
+            ## SOAT 0.12 — springy attendance punch button
 
             This APK is debug-signed because a persistent release keystore has not been configured.
 
-            - Main screen palette, spacing and component styling aligned with the supplied Office attendance HTML
-            - 12-hour AM/PM time picker and display; stored time values remain normalized as 24-hour HH:mm
-            - Top-right light/dark switch with saved preference and system-theme default on first launch
-            - Separate Check in capsule, Check out rounded pill and Checked out state
-            - Theme-aware segmented status controls, attendance cards, calendar and wavy progress indicator
-            - Smooth 12-scallop progress badge and 2×2 stats chips
-            - Office / Home / Leave / Holiday tracking and monthly target calculations
+            - Check in / Check out button now uses a spring-driven press animation inspired by the supplied HTML
+            - Press feedback scales the punch control to 95% and animates its corner radius to 24dp; release springs back to the correct Check in or Check out shape
+            - State colors animate smoothly between Check in, Check out and Checked out
+            - Preserves the HTML reference-matched light/dark palettes, 12-hour AM/PM time picker, saved top-right theme toggle, calendar and attendance records
+            - Preserves the existing 24-hour normalized time storage for calculations
+
+            IMPORTANT: Uninstall the previous SOAT build before installing this APK. This CI debug signing key is not persistent, so later builds may require another reinstall. To enable seamless future updates, configure the four release-signing GitHub Actions secrets and use a persistent keystore.
 
             IMPORTANT: Uninstall the previous SOAT build before installing this APK. This CI debug signing key is not persistent, so later builds may require another reinstall. To enable seamless future updates, configure the four release-signing GitHub Actions secrets and use a persistent keystore.
           files: app/build/outputs/apk/debug/app-debug.apk
@@ -154,5 +151,5 @@ jobs:
       - name: Release signing setup reminder
         if: steps.signing.outputs.configured != 'true'
         run: |
-          echo "No signed v0.11 release was published."
+          echo "No signed v0.12 release was published."
           echo "Create one long-lived release keystore, then add SOAT_KEYSTORE_BASE64, SOAT_KEYSTORE_PASSWORD, SOAT_KEY_ALIAS, and SOAT_KEY_PASSWORD as GitHub Actions secrets."
