@@ -160,7 +160,11 @@ private fun SOATTheme(dark: Boolean, content: @Composable () -> Unit) {
         colorScheme = if (dark) night else light,
         typography = SOATTypography,
         motionScheme = MotionScheme.expressive(),
-        content = content
+        content = {
+            CompositionLocalProvider(LocalContentColor provides (if (dark) night.onSurface else light.onSurface)) {
+                content()
+            }
+        }
     )
 }
 
@@ -250,7 +254,11 @@ private fun SOATHome(
                     }
                     onRecordChange(selectedKey, updated)
                 },
-                shapes = ButtonDefaults.shapes(shape = CircleShape, pressedShape = RoundedCornerShape(30.dp)),
+                shapes = if (isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isNotBlank()) {
+                    ButtonDefaults.shapes(shape = RoundedCornerShape(22.dp), pressedShape = RoundedCornerShape(18.dp))
+                } else {
+                    ButtonDefaults.shapes(shape = CircleShape, pressedShape = RoundedCornerShape(26.dp))
+                },
                 enabled = !(isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isNotBlank()),
                 modifier = Modifier.fillMaxWidth().height(88.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -506,7 +514,7 @@ private fun SOATHome(
         val pickerState = rememberTimePickerState(
             initialHour = initialHour,
             initialMinute = initialMinute,
-            is24Hour = true
+            is24Hour = false
         )
         VibrantTimePickerDialog(
             onDismissRequest = { timePickerTarget = null },
