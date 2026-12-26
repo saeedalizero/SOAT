@@ -1,4 +1,4 @@
-name: Build and publish SOAT v0.8
+name: Build and publish SOAT v0.9
 
 on:
   push:
@@ -84,7 +84,7 @@ jobs:
       - name: Upload CI preview APK (not for app updates)
         uses: actions/upload-artifact@v4
         with:
-          name: SOAT-Android-0.8-preview
+          name: SOAT-Android-0.9-preview
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -93,26 +93,27 @@ jobs:
         if: steps.signing.outputs.configured == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: SOAT-Android-0.8-release
+          name: SOAT-Android-0.9-release
           path: |
             app/build/outputs/apk/release/app-release.apk
             app/build/outputs/apk/release/app-release.apk.sha256
           if-no-files-found: error
           retention-days: 90
 
-      - name: Publish GitHub Release v0.8
+      - name: Publish GitHub Release v0.9
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && steps.signing.outputs.configured == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.8
-          name: SOAT v0.8
+          tag_name: v0.9
+          name: SOAT v0.9
           target_commitish: ${{ github.sha }}
           body: |
-            ## SOAT 0.8
+            ## SOAT 0.9
 
             SAZ Office Attendance Tracker
 
-            - Material 3 Expressive pill and stadium button shapes
+            - Reference-matched segmented pills with rounded outer ends and compact inner joins
+            - Smooth 12-scallop progress badge with curved edges
             - Spring-based pressed morphing and coordinated neighboring-button compression
             - Roboto Flex typography and Material Symbols Rounded
             - Office / Home / Leave / Holiday tracking
@@ -129,5 +130,5 @@ jobs:
       - name: Release signing setup reminder
         if: steps.signing.outputs.configured != 'true'
         run: |
-          echo "No v0.8 release was published."
+          echo "No v0.9 release was published."
           echo "Create one long-lived release keystore, then add SOAT_KEYSTORE_BASE64, SOAT_KEYSTORE_PASSWORD, SOAT_KEY_ALIAS, and SOAT_KEY_PASSWORD as GitHub Actions secrets."
