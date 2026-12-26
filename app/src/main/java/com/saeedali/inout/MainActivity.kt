@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("inout_attendance", MODE_PRIVATE)
         officeDays = prefs.getInt("office_days", 5).coerceIn(1, 5)
-        darkTheme = prefs.getBoolean("theme_dark", false)
+        darkTheme = prefs.getBoolean("theme_dark", true)
         prefs.all.forEach { (key, value) ->
             if (key.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && value is String) {
                 records[key] = DayRecord(
@@ -114,8 +114,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updateSystemBars(dark: Boolean) {
-        window.statusBarColor = if (dark) android.graphics.Color.rgb(20, 18, 24) else android.graphics.Color.rgb(253, 247, 255)
-        window.navigationBarColor = if (dark) android.graphics.Color.rgb(20, 18, 24) else android.graphics.Color.rgb(253, 247, 255)
+        window.statusBarColor = if (dark) android.graphics.Color.rgb(16, 16, 20) else android.graphics.Color.rgb(253, 247, 255)
+        window.navigationBarColor = if (dark) android.graphics.Color.rgb(16, 16, 20) else android.graphics.Color.rgb(253, 247, 255)
         window.decorView.systemUiVisibility = if (dark) 0 else android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
     }
 }
@@ -214,7 +214,7 @@ private fun SOATHome(
         Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f)) {
                 Text(if (isToday) "Today" else dayName(selectedKey), style = MaterialTheme.typography.headlineLargeEmphasized, color = MaterialTheme.colorScheme.primary)
-                Text(displayDate(selectedKey), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(displayDate(selectedKey, isToday), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             FilledTonalIconButton(
                 onClick = { onThemeChange(!darkTheme) },
@@ -285,7 +285,6 @@ private fun SOATHome(
                 }
             }
         } else {
-            Text("Attendance for selected day", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween), modifier = Modifier.fillMaxWidth().selectableGroup()) {
                 StatusButton("Office", Icons.Default.Apartment, "office", selected.status, 0, Modifier.weight(1f)) { onRecordChange(selectedKey, selected.copy(status = "office")) }
                 StatusButton("Home", Icons.Default.Home, "home", selected.status, 1, Modifier.weight(1f)) { onRecordChange(selectedKey, selected.copy(status = "home")) }
@@ -635,7 +634,7 @@ private fun ProgressBadge(value: String) {
 }
 
 private fun String.toDisplayTime(): String {
-    if (isBlank()) return "Set time"
+    if (isBlank()) return ""
     return runCatching {
         val parts = split(":")
         val hour = parts[0].toInt()
@@ -654,9 +653,10 @@ private fun monthKey(calendar: Calendar): String = String.format(Locale.US, "%04
 
 private fun Calendar.formatMonth(): String = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(time)
 
-private fun displayDate(key: String): String = runCatching {
+private fun displayDate(key: String, today: Boolean): String = runCatching {
     val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(key)
-    SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(date!!)
+    val pattern = if (today) "EEEE, MMMM d" else "MMMM d, yyyy"
+    SimpleDateFormat(pattern, Locale.getDefault()).format(date!!)
 }.getOrDefault(key)
 
 private fun dayName(key: String): String = runCatching {
