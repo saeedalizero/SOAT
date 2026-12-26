@@ -433,11 +433,27 @@ private fun SOATHome(
 
 
             val officeDayInteractions = remember { List(5) { MutableInteractionSource() } }
-            val officeDayPillShapes = ToggleButtonShapes(
-                shape = RoundedCornerShape(10.dp),
-                pressedShape = RoundedCornerShape(24.dp),
-                checkedShape = CircleShape
-            )
+            // Reference: only the two outside ends of the connected selector are
+            // strongly rounded; inner joins stay compact. The selected option morphs
+            // into a full capsule.
+            val officeDayPillShapes = (0 until 5).map { index ->
+                val itemShape = when (index) {
+                    0 -> RoundedCornerShape(
+                        topStart = 26.dp, bottomStart = 26.dp,
+                        topEnd = 8.dp, bottomEnd = 8.dp
+                    )
+                    4 -> RoundedCornerShape(
+                        topStart = 8.dp, bottomStart = 8.dp,
+                        topEnd = 26.dp, bottomEnd = 26.dp
+                    )
+                    else -> RoundedCornerShape(8.dp)
+                }
+                ToggleButtonShapes(
+                    shape = itemShape,
+                    pressedShape = CircleShape,
+                    checkedShape = CircleShape
+                )
+            }
             ButtonGroup(
                 overflowIndicator = { menuState ->
                     ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
@@ -453,7 +469,7 @@ private fun SOATHome(
                                 checked = officeDays == count,
                                 onCheckedChange = { checked -> if (checked) onOfficeDaysChange(count) },
                                 buttonSize = ToggleButtonSize.Medium,
-                                shapes = officeDayPillShapes,
+                                shapes = officeDayPillShapes[index],
                                 interactionSource = officeDayInteractions[index],
                                 modifier = Modifier.weight(1f)
                                     .animateWidth(officeDayInteractions[index])
@@ -527,11 +543,26 @@ private fun StatusButtonGroup(
         Triple("Holiday", "holiday", R.drawable.ic_celebration)
     )
     val interactions = remember { List(options.size) { MutableInteractionSource() } }
-    val statusPillShapes = ToggleButtonShapes(
-        shape = RoundedCornerShape(18.dp),
-        pressedShape = CircleShape,
-        checkedShape = CircleShape
-    )
+    // Round the outside ends like the reference segmented control, while
+    // keeping the inner joins noticeably tighter.
+    val statusPillShapes = options.indices.map { index ->
+        val itemShape = when (index) {
+            0 -> RoundedCornerShape(
+                topStart = 24.dp, bottomStart = 24.dp,
+                topEnd = 7.dp, bottomEnd = 7.dp
+            )
+            options.lastIndex -> RoundedCornerShape(
+                topStart = 7.dp, bottomStart = 7.dp,
+                topEnd = 24.dp, bottomEnd = 24.dp
+            )
+            else -> RoundedCornerShape(7.dp)
+        }
+        ToggleButtonShapes(
+            shape = itemShape,
+            pressedShape = CircleShape,
+            checkedShape = CircleShape
+        )
+    }
     val isDark = MaterialTheme.colorScheme.surface == Color(0xFF101014)
 
     ButtonGroup(
@@ -549,7 +580,7 @@ private fun StatusButtonGroup(
                         checked = current == value,
                         onCheckedChange = { checked -> if (checked) onStatusSelected(value) },
                         buttonSize = ToggleButtonSize.Medium,
-                        shapes = statusPillShapes,
+                        shapes = statusPillShapes[index],
                         interactionSource = interactions[index],
                         colors = ToggleButtonDefaults.colors(
                             checkedContainerColor = when (value) {
@@ -681,17 +712,31 @@ private fun ProgressBadge(value: String) {
     Box(Modifier.size(112.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val badgePath = Path()
-            val points = 32
+            // Twelve broad scallops match the soft rosette in the reference.
+            // Quadratic segments round each crest and valley instead of joining
+            // sharp alternating points with straight lines.
+            val points = 24
             val centerX = size.width / 2f
             val centerY = size.height / 2f
-            val outer = size.minDimension * 0.48f
-            val inner = size.minDimension * 0.405f
-            repeat(points) { index ->
+            val outer = size.minDimension * 0.49f
+            val inner = size.minDimension * 0.385f
+            val vertices = List(points) { index ->
                 val angle = (Math.PI * 2.0 * index / points - Math.PI / 2.0).toFloat()
                 val radius = if (index % 2 == 0) outer else inner
-                val x = centerX + kotlin.math.cos(angle) * radius
-                val y = centerY + kotlin.math.sin(angle) * radius
-                if (index == 0) badgePath.moveTo(x, y) else badgePath.lineTo(x, y)
+                androidx.compose.ui.geometry.Offset(
+                    centerX + kotlin.math.cos(angle) * radius,
+                    centerY + kotlin.math.sin(angle) * radius
+                )
+            }
+            fun midpoint(a: androidx.compose.ui.geometry.Offset, b: androidx.compose.ui.geometry.Offset) =
+                androidx.compose.ui.geometry.Offset((a.x + b.x) / 2f, (a.y + b.y) / 2f)
+
+            val start = midpoint(vertices.last(), vertices.first())
+            badgePath.moveTo(start.x, start.y)
+            vertices.indices.forEach { index ->
+                val current = vertices[index]
+                val nextMidpoint = midpoint(current, vertices[(index + 1) % points])
+                badgePath.quadraticTo(current.x, current.y, nextMidpoint.x, nextMidpoint.y)
             }
             badgePath.close()
             drawPath(badgePath, Color(0xFFD4C8FF))
