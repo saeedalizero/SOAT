@@ -1,12 +1,14 @@
 package com.saeedali.inout
 
 import android.os.Bundle
+import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -15,20 +17,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apartment
-import androidx.compose.material.icons.filled.BeachAccess
-import androidx.compose.material.icons.filled.Celebration
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.Login
-import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.SnapshotStateMap
@@ -37,7 +25,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -50,6 +43,43 @@ import androidx.compose.ui.semantics.semantics
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+
+
+@OptIn(ExperimentalTextApi::class)
+private val SOATFontFamily = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+    FontFamily(
+        Font(R.font.robotoflex, FontWeight.W100, variationSettings = FontVariation.Settings(FontVariation.weight(100), FontVariation.width(100f), FontVariation.slant(0f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
+        Font(R.font.robotoflex, FontWeight.W200, variationSettings = FontVariation.Settings(FontVariation.weight(200), FontVariation.width(100f), FontVariation.slant(0f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
+        Font(R.font.robotoflex, FontWeight.W300, variationSettings = FontVariation.Settings(FontVariation.weight(300), FontVariation.width(100f), FontVariation.slant(0f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
+        Font(R.font.robotoflex, FontWeight.W400, variationSettings = FontVariation.Settings(FontVariation.weight(400), FontVariation.width(100f), FontVariation.slant(0f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
+        Font(R.font.robotoflex, FontWeight.W500, variationSettings = FontVariation.Settings(FontVariation.weight(500), FontVariation.width(100f), FontVariation.slant(0f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
+        Font(R.font.robotoflex, FontWeight.W600, variationSettings = FontVariation.Settings(FontVariation.weight(600), FontVariation.width(100f), FontVariation.slant(0f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
+        Font(R.font.robotoflex, FontWeight.W700, variationSettings = FontVariation.Settings(FontVariation.weight(700), FontVariation.width(100f), FontVariation.slant(0f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
+        Font(R.font.robotoflex, FontWeight.W800, variationSettings = FontVariation.Settings(FontVariation.weight(800), FontVariation.width(100f), FontVariation.slant(0f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
+        Font(R.font.robotoflex, FontWeight.W900, variationSettings = FontVariation.Settings(FontVariation.weight(900), FontVariation.width(100f), FontVariation.slant(0f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f)))
+    )
+} else {
+    FontFamily.SansSerif
+}
+
+private val SOATBaseTypography = Typography()
+private val SOATTypography = Typography(
+    displayLarge = SOATBaseTypography.displayLarge.copy(fontFamily = SOATFontFamily),
+    displayMedium = SOATBaseTypography.displayMedium.copy(fontFamily = SOATFontFamily),
+    displaySmall = SOATBaseTypography.displaySmall.copy(fontFamily = SOATFontFamily),
+    headlineLarge = SOATBaseTypography.headlineLarge.copy(fontFamily = SOATFontFamily),
+    headlineMedium = SOATBaseTypography.headlineMedium.copy(fontFamily = SOATFontFamily),
+    headlineSmall = SOATBaseTypography.headlineSmall.copy(fontFamily = SOATFontFamily),
+    titleLarge = SOATBaseTypography.titleLarge.copy(fontFamily = SOATFontFamily),
+    titleMedium = SOATBaseTypography.titleMedium.copy(fontFamily = SOATFontFamily),
+    titleSmall = SOATBaseTypography.titleSmall.copy(fontFamily = SOATFontFamily),
+    bodyLarge = SOATBaseTypography.bodyLarge.copy(fontFamily = SOATFontFamily),
+    bodyMedium = SOATBaseTypography.bodyMedium.copy(fontFamily = SOATFontFamily),
+    bodySmall = SOATBaseTypography.bodySmall.copy(fontFamily = SOATFontFamily),
+    labelLarge = SOATBaseTypography.labelLarge.copy(fontFamily = SOATFontFamily),
+    labelMedium = SOATBaseTypography.labelMedium.copy(fontFamily = SOATFontFamily),
+    labelSmall = SOATBaseTypography.labelSmall.copy(fontFamily = SOATFontFamily)
+)
 
 private data class DayRecord(
     val status: String = "",
@@ -145,13 +175,13 @@ private fun SOATTheme(dark: Boolean, content: @Composable () -> Unit) {
     )
     MaterialExpressiveTheme(
         colorScheme = if (dark) night else light,
-        // SOAT is a frequent-use productivity app: keep routine spatial motion calm.
-        // Expressive shapes and emphasized type are applied selectively.
-        motionScheme = MotionScheme.standard(),
+        typography = SOATTypography,
+        motionScheme = MotionScheme.expressive(),
         content = content
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SOATHome(
     records: SnapshotStateMap<String, DayRecord>,
@@ -220,9 +250,10 @@ private fun SOATHome(
                 onClick = { onThemeChange(!darkTheme) },
                 modifier = Modifier.size(52.dp)
             ) {
-                Icon(if (darkTheme) Icons.Default.LightMode else Icons.Default.DarkMode, contentDescription = "Switch theme")
+                Icon(painter = painterResource(if (darkTheme) R.drawable.ic_light_mode else R.drawable.ic_dark_mode), contentDescription = "Switch theme")
             }
         }
+
 
         if (isToday) {
             Button(
@@ -255,11 +286,15 @@ private fun SOATHome(
                 )
             ) {
                 Icon(
-                    when {
-                        isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isNotBlank() -> Icons.Default.TaskAlt
-                        isOffice && selected.checkIn.isNotBlank() -> Icons.Default.Logout
-                        else -> Icons.Default.Login
-                    }, contentDescription = null, modifier = Modifier.size(34.dp)
+                    painter = painterResource(
+                        when {
+                            isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isNotBlank() -> R.drawable.ic_task_alt
+                            isOffice && selected.checkIn.isNotBlank() -> R.drawable.ic_logout
+                            else -> R.drawable.ic_login
+                        }
+                    ),
+                    contentDescription = null,
+                    modifier = Modifier.size(34.dp)
                 )
                 Spacer(Modifier.width(12.dp))
                 Text(
@@ -270,27 +305,15 @@ private fun SOATHome(
                     }, style = MaterialTheme.typography.titleLargeEmphasized
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween), modifier = Modifier.fillMaxWidth().selectableGroup()) {
-                StatusButton("Office", Icons.Default.Apartment, "office", selected.status, 0, Modifier.weight(1f)) {
-                    onRecordChange(selectedKey, selected.copy(status = "office"))
-                }
-                StatusButton("Home", Icons.Default.Home, "home", selected.status, 1, Modifier.weight(1f)) {
-                    onRecordChange(selectedKey, selected.copy(status = "home", checkIn = "", checkOut = ""))
-                }
-                StatusButton("Leave", Icons.Default.BeachAccess, "leave", selected.status, 2, Modifier.weight(1f)) {
-                    onRecordChange(selectedKey, selected.copy(status = "leave", checkIn = "", checkOut = ""))
-                }
-                StatusButton("Holiday", Icons.Default.Celebration, "holiday", selected.status, 3, Modifier.weight(1f)) {
-                    onRecordChange(selectedKey, selected.copy(status = "holiday", checkIn = "", checkOut = ""))
-                }
+        }
+
+        StatusButtonGroup(current = selected.status) { status ->
+            val updated = if (status == "office") {
+                selected.copy(status = status)
+            } else {
+                selected.copy(status = status, checkIn = "", checkOut = "")
             }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween), modifier = Modifier.fillMaxWidth().selectableGroup()) {
-                StatusButton("Office", Icons.Default.Apartment, "office", selected.status, 0, Modifier.weight(1f)) { onRecordChange(selectedKey, selected.copy(status = "office")) }
-                StatusButton("Home", Icons.Default.Home, "home", selected.status, 1, Modifier.weight(1f)) { onRecordChange(selectedKey, selected.copy(status = "home")) }
-                StatusButton("Leave", Icons.Default.BeachAccess, "leave", selected.status, 2, Modifier.weight(1f)) { onRecordChange(selectedKey, selected.copy(status = "leave")) }
-                StatusButton("Holiday", Icons.Default.Celebration, "holiday", selected.status, 3, Modifier.weight(1f)) { onRecordChange(selectedKey, selected.copy(status = "holiday")) }
-            }
+            onRecordChange(selectedKey, updated)
         }
 
         if (isOffice) {
@@ -301,7 +324,7 @@ private fun SOATHome(
         }
         if (selected.status.isNotEmpty()) {
             TextButton(onClick = { onRecordChange(selectedKey, null) }, modifier = Modifier.align(Alignment.End)) {
-                Icon(Icons.Default.DeleteOutline, contentDescription = null)
+                Icon(painter = painterResource(R.drawable.ic_delete), contentDescription = null)
                 Spacer(Modifier.width(6.dp))
                 Text("Clear this day")
             }
@@ -373,7 +396,7 @@ private fun SOATHome(
                             selectedKey = dateKey(month)
                         },
                         modifier = Modifier
-                    ) { Icon(Icons.Default.ChevronLeft, contentDescription = "Previous month") }
+                    ) { Icon(painter = painterResource(R.drawable.ic_chevron_left), contentDescription = "Previous month") }
                     Spacer(Modifier.width(5.dp))
                     FilledTonalIconButton(
                         onClick = {
@@ -381,7 +404,7 @@ private fun SOATHome(
                             selectedKey = dateKey(month)
                         },
                         modifier = Modifier
-                    ) { Icon(Icons.Default.ChevronRight, contentDescription = "Next month") }
+                    ) { Icon(painter = painterResource(R.drawable.ic_chevron_right), contentDescription = "Next month") }
                 }
                 Spacer(Modifier.height(10.dp))
                 Row {
@@ -423,22 +446,22 @@ private fun SOATHome(
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Office days a week", style = MaterialTheme.typography.titleLargeEmphasized)
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                modifier = Modifier.fillMaxWidth().selectableGroup()
+
+            ButtonGroup(
+                modifier = Modifier.fillMaxWidth().selectableGroup(),
+                expandedRatio = 0.18f,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 (1..5).forEach { count ->
-                    val position = count - 1
+                    val interactionSource = remember(count) { MutableInteractionSource() }
                     ToggleButton(
                         checked = officeDays == count,
                         onCheckedChange = { checked -> if (checked) onOfficeDaysChange(count) },
                         buttonSize = ToggleButtonSize.Medium,
-                        shapes = when (position) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            4 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        },
-                        modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                        interactionSource = interactionSource,
+                        modifier = Modifier.weight(1f)
+                            .animateWidth(interactionSource)
+                            .semantics { role = Role.RadioButton },
                         contentPadding = PaddingValues(horizontal = 0.dp)
                     ) {
                         Text(count.toString(), style = MaterialTheme.typography.titleMediumEmphasized)
@@ -483,46 +506,66 @@ private fun SOATHome(
 
 }
 
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun StatusButton(
-    label: String,
-    icon: ImageVector,
-    value: String,
+private fun StatusButtonGroup(
     current: String,
-    position: Int,
-    modifier: Modifier,
-    onClick: () -> Unit
+    onStatusSelected: (String) -> Unit
 ) {
-    ToggleButton(
-        checked = current == value,
-        onCheckedChange = { checked -> if (checked) onClick() },
-        buttonSize = ToggleButtonSize.Medium,
-        shapes = when (position) {
-            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-            3 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-        },
-        colors = ToggleButtonDefaults.colors(
-            checkedContainerColor = when (value) {
-                "office" -> if (MaterialTheme.colorScheme.background == Color(0xFF101014)) Color(0xFFCDBFFF) else Color(0xFFE0D6FF)
-                "home" -> if (MaterialTheme.colorScheme.background == Color(0xFF101014)) Color(0xFF80D9CA) else Color(0xFFBDEFE5)
-                "leave" -> if (MaterialTheme.colorScheme.background == Color(0xFF101014)) Color(0xFFFFB0C8) else Color(0xFFFFD4E2)
-                else -> if (MaterialTheme.colorScheme.background == Color(0xFF101014)) Color(0xFFFFD06E) else Color(0xFFFFE6A9)
-            },
-            checkedContentColor = when (value) {
-                "office" -> Color(0xFF32147B)
-                "home" -> Color(0xFF004D45)
-                "leave" -> Color(0xFF70143E)
-                else -> Color(0xFF5C4100)
-            }
-        ),
-        modifier = modifier.height(68.dp).semantics { role = Role.RadioButton },
-        icon = { Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp)) },
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
+    val options = listOf(
+        Triple("Office", "office", R.drawable.ic_apartment),
+        Triple("Home", "home", R.drawable.ic_home),
+        Triple("Leave", "leave", R.drawable.ic_beach_access),
+        Triple("Holiday", "holiday", R.drawable.ic_celebration)
+    )
+    val isDark = MaterialTheme.colorScheme.surface == Color(0xFF101014)
+
+    ButtonGroup(
+        modifier = Modifier.fillMaxWidth().selectableGroup(),
+        expandedRatio = 0.18f,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Text(label, style = MaterialTheme.typography.labelMediumEmphasized, maxLines = 1)
+        options.forEach { (label, value, iconRes) ->
+            val interactionSource = remember(value) { MutableInteractionSource() }
+            ToggleButton(
+                checked = current == value,
+                onCheckedChange = { checked -> if (checked) onStatusSelected(value) },
+                buttonSize = ToggleButtonSize.Medium,
+                interactionSource = interactionSource,
+                colors = ToggleButtonDefaults.colors(
+                    checkedContainerColor = when (value) {
+                        "office" -> if (isDark) Color(0xFFCDBFFF) else Color(0xFFE0D6FF)
+                        "home" -> if (isDark) Color(0xFF80D9CA) else Color(0xFFBDEFE5)
+                        "leave" -> if (isDark) Color(0xFFFFB0C8) else Color(0xFFFFD4E2)
+                        else -> if (isDark) Color(0xFFFFD06E) else Color(0xFFFFE6A9)
+                    },
+                    checkedContentColor = when (value) {
+                        "office" -> Color(0xFF32147B)
+                        "home" -> Color(0xFF004D45)
+                        "leave" -> Color(0xFF70143E)
+                        else -> Color(0xFF5C4100)
+                    }
+                ),
+                modifier = Modifier.weight(1f)
+                    .animateWidth(interactionSource)
+                    .height(68.dp)
+                    .semantics { role = Role.RadioButton },
+                icon = {
+                    Icon(
+                        painter = painterResource(iconRes),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                },
+                contentPadding = PaddingValues(horizontal = 3.dp, vertical = 8.dp)
+            ) {
+                Text(label, style = MaterialTheme.typography.labelMediumEmphasized, maxLines = 1)
+            }
+        }
     }
 }
+
 @Composable
 private fun TimeTile(label: String, time: String, modifier: Modifier, onClick: () -> Unit) {
     Surface(
@@ -538,7 +581,7 @@ private fun TimeTile(label: String, time: String, modifier: Modifier, onClick: (
                 Spacer(Modifier.height(2.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(time.toDisplayTime(), style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.weight(1f))
-                    Icon(Icons.Default.ExpandMore, contentDescription = "Choose $label time", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(painter = painterResource(R.drawable.ic_expand_more), contentDescription = "Choose $label time", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Box(Modifier.fillMaxWidth().height(3.dp).background(MaterialTheme.colorScheme.primary))
