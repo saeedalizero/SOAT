@@ -5,11 +5,16 @@ import android.os.Build
 import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -25,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -205,6 +211,41 @@ private fun SOATHome(
     val progress by animateFloatAsState(if (goal == 0) 0f else (officeCount.toFloat() / goal).coerceIn(0f, 1f), label = "attendanceProgress")
     val isToday = selectedKey == dateKey(today)
     val isOffice = selected.status == "office"
+    val punchIsOut = isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isBlank()
+    val punchIsDone = isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isNotBlank()
+    val punchInteractionSource = remember { MutableInteractionSource() }
+    val punchPressed by punchInteractionSource.collectIsPressedAsState()
+    val punchBaseRadius = if (punchIsOut || punchIsDone) 36.dp else 60.dp
+    // Mirrors the HTML spring curve: the punch compresses to 95% and its
+    // corners tuck into 24dp while pressed, then spring back on release.
+    val punchRadius by animateDpAsState(
+        targetValue = if (punchPressed) 24.dp else punchBaseRadius,
+        animationSpec = spring(dampingRatio = 0.56f, stiffness = 520f),
+        label = "punchCorner"
+    )
+    val punchScale by animateFloatAsState(
+        targetValue = if (punchPressed) 0.95f else 1f,
+        animationSpec = spring(dampingRatio = 0.56f, stiffness = 520f),
+        label = "punchScale"
+    )
+    val punchContainerColor by animateColorAsState(
+        targetValue = when {
+            punchIsOut -> MaterialTheme.colorScheme.tertiary
+            punchIsDone -> MaterialTheme.colorScheme.surfaceVariant
+            else -> MaterialTheme.colorScheme.primary
+        },
+        animationSpec = tween(durationMillis = 200),
+        label = "punchContainerColor"
+    )
+    val punchContentColor by animateColorAsState(
+        targetValue = when {
+            punchIsOut -> if (darkTheme) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onTertiary
+            punchIsDone -> MaterialTheme.colorScheme.onSurfaceVariant
+            else -> MaterialTheme.colorScheme.onPrimary
+        },
+        animationSpec = tween(durationMillis = 200),
+        label = "punchContentColor"
+    )
     val totalMinutes = monthRecords.filter { it.key <= dateKey(today) && it.value.status == "office" }
         .entries.sumOf { (_, record) -> durationMinutes(record.checkIn, record.checkOut) }
     val hoursText = buildString {
@@ -264,24 +305,19 @@ private fun SOATHome(
                     }
                     onRecordChange(selectedKey, updated)
                 },
-                shapes = if (isOffice && selected.checkIn.isNotBlank()) {
-                    ButtonDefaults.shapes(shape = RoundedCornerShape(36.dp), pressedShape = RoundedCornerShape(24.dp))
-                } else {
-                    ButtonDefaults.shapes(shape = CircleShape, pressedShape = RoundedCornerShape(24.dp))
+                shapes = ButtonDefaults.shapes(
+                    shape = RoundedCornerShape(punchRadius),
+                    pressedShape = RoundedCornerShape(punchRadius)
+                ),
+                enabled = !punchIsDone,
+                interactionSource = punchInteractionSource,
+                modifier = Modifier.fillMaxWidth().height(120.dp).graphicsLayer {
+                    scaleX = punchScale
+                    scaleY = punchScale
                 },
-                enabled = !(isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isNotBlank()),
-                modifier = Modifier.fillMaxWidth().height(120.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = when {
-                        isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isBlank() -> MaterialTheme.colorScheme.tertiary
-                        isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isNotBlank() -> MaterialTheme.colorScheme.surfaceVariant
-                        else -> MaterialTheme.colorScheme.primary
-                    },
-                    contentColor = when {
-                        isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isBlank() -> MaterialTheme.colorScheme.onTertiary
-                        isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isNotBlank() -> MaterialTheme.colorScheme.onSurfaceVariant
-                        else -> MaterialTheme.colorScheme.onPrimary
-                    },
+                    containerColor = punchContainerColor,
+                    contentColor = punchContentColor,
                     disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                     disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
