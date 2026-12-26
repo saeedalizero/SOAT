@@ -5,11 +5,10 @@ import android.os.Build
 import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -216,16 +215,20 @@ private fun SOATHome(
     val punchInteractionSource = remember { MutableInteractionSource() }
     val punchPressed by punchInteractionSource.collectIsPressedAsState()
     val punchBaseRadius = if (punchIsOut || punchIsDone) 36.dp else 60.dp
-    // Mirrors the HTML spring curve: the punch compresses to 95% and its
-    // corners tuck into 24dp while pressed, then spring back on release.
+    // Match the uploaded HTML CSS transition exactly:
+    // transition: 350ms cubic-bezier(.34,1.56,.64,1)
+    val punchEasing = remember { CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f) }
+    // In the HTML, #punch[data-state=out] is declared after #punch:active,
+    // so Check out keeps its 36dp corners; only Check in tucks to 24dp.
+    val punchPressedRadius = if (punchPressed && !punchIsOut && !punchIsDone) 24.dp else punchBaseRadius
     val punchRadius by animateDpAsState(
-        targetValue = if (punchPressed) 24.dp else punchBaseRadius,
-        animationSpec = spring(dampingRatio = 0.56f, stiffness = 520f),
+        targetValue = punchPressedRadius,
+        animationSpec = tween(durationMillis = 350, easing = punchEasing),
         label = "punchCorner"
     )
     val punchScale by animateFloatAsState(
         targetValue = if (punchPressed) 0.95f else 1f,
-        animationSpec = spring(dampingRatio = 0.56f, stiffness = 520f),
+        animationSpec = tween(durationMillis = 350, easing = punchEasing),
         label = "punchScale"
     )
     val punchContainerColor by animateColorAsState(
@@ -294,53 +297,59 @@ private fun SOATHome(
 
 
         if (isToday) {
-            Button(
-                onClick = {
-                    val now = Calendar.getInstance()
-                    val time = String.format(Locale.US, "%02d:%02d", now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE))
-                    val updated = if (isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isBlank()) {
-                        selected.copy(checkOut = time)
-                    } else {
-                        selected.copy(status = "office", checkIn = time, checkOut = "")
+            Box(
+                modifier = Modifier.fillMaxWidth()
+                    .height(120.dp)
+                    .graphicsLayer {
+                        scaleX = punchScale
+                        scaleY = punchScale
                     }
-                    onRecordChange(selectedKey, updated)
-                },
-                shapes = ButtonDefaults.shapes(
-                    shape = RoundedCornerShape(punchRadius),
-                    pressedShape = RoundedCornerShape(punchRadius)
-                ),
-                enabled = !punchIsDone,
-                interactionSource = punchInteractionSource,
-                modifier = Modifier.fillMaxWidth().height(120.dp).graphicsLayer {
-                    scaleX = punchScale
-                    scaleY = punchScale
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = punchContainerColor,
-                    contentColor = punchContentColor,
-                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            ) {
-                Icon(
-                    painter = painterResource(
-                        when {
-                            isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isNotBlank() -> R.drawable.ic_task_alt
-                            isOffice && selected.checkIn.isNotBlank() -> R.drawable.ic_logout
-                            else -> R.drawable.ic_login
+                    .clip(RoundedCornerShape(punchRadius))
+                    .background(punchContainerColor)
+                    .clickable(
+                        interactionSource = punchInteractionSource,
+                        indication = null,
+                        enabled = !punchIsDone,
+                        role = Role.Button
+                    ) {
+                        val now = Calendar.getInstance()
+                        val time = String.format(Locale.US, "%02d:%02d", now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE))
+                        val updated = if (isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isBlank()) {
+                            selected.copy(checkOut = time)
+                        } else {
+                            selected.copy(status = "office", checkIn = time, checkOut = "")
                         }
-                    ),
-                    contentDescription = null,
-                    modifier = Modifier.size(34.dp)
-                )
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    when {
-                        isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isNotBlank() -> "Checked out"
-                        isOffice && selected.checkIn.isNotBlank() -> "Check out"
-                        else -> "Check in"
-                    }, style = MaterialTheme.typography.titleLargeEmphasized
-                )
+                        onRecordChange(selectedKey, updated)
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            when {
+                                punchIsDone -> R.drawable.ic_task_alt
+                                punchIsOut -> R.drawable.ic_logout
+                                else -> R.drawable.ic_login
+                            }
+                        ),
+                        contentDescription = null,
+                        tint = punchContentColor,
+                        modifier = Modifier.size(34.dp)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        when {
+                            punchIsDone -> "Checked out"
+                            punchIsOut -> "Check out"
+                            else -> "Check in"
+                        },
+                        color = punchContentColor,
+                        style = MaterialTheme.typography.titleLargeEmphasized
+                    )
+                }
             }
         }
 
