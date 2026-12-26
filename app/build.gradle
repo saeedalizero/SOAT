@@ -3,6 +3,13 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
+def releaseStoreFile = System.getenv('SOAT_KEYSTORE_PATH')
+def releaseStorePassword = System.getenv('SOAT_KEYSTORE_PASSWORD')
+def releaseKeyAlias = System.getenv('SOAT_KEY_ALIAS')
+def releaseKeyPassword = System.getenv('SOAT_KEY_PASSWORD')
+def hasReleaseSigning = [releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword]
+    .every { it != null && !it.trim().isEmpty() }
+
 android {
     namespace 'com.saeedali.inout'
 
@@ -13,11 +20,13 @@ android {
     }
 
     defaultConfig {
-        applicationId 'com.saeedali.inout'
+        // Keep the package ID used by the previously distributed CI debug APK.
+        // A one-time signature migration is still required because the old CI key was ephemeral.
+        applicationId 'com.saeedali.inout.debug'
         minSdk 24
         targetSdk 35
-        versionCode 7
-        versionName '0.7'
+        versionCode 8
+        versionName '0.8'
     }
 
     compileOptions {
@@ -29,12 +38,26 @@ android {
         compose true
     }
 
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
-            applicationIdSuffix '.debug'
+            // Debug artifacts are CI previews only and are not published as app updates.
         }
         release {
             minifyEnabled false
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

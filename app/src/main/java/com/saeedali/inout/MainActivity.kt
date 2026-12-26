@@ -250,7 +250,7 @@ private fun SOATHome(
                     }
                     onRecordChange(selectedKey, updated)
                 },
-                shapes = ButtonDefaults.shapes(),
+                shapes = ButtonDefaults.shapes(shape = CircleShape, pressedShape = RoundedCornerShape(30.dp)),
                 enabled = !(isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isNotBlank()),
                 modifier = Modifier.fillMaxWidth().height(88.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -433,6 +433,11 @@ private fun SOATHome(
 
 
             val officeDayInteractions = remember { List(5) { MutableInteractionSource() } }
+            val officeDayPillShapes = ToggleButtonShapes(
+                shape = RoundedCornerShape(10.dp),
+                pressedShape = RoundedCornerShape(24.dp),
+                checkedShape = CircleShape
+            )
             ButtonGroup(
                 overflowIndicator = { menuState ->
                     ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
@@ -448,6 +453,7 @@ private fun SOATHome(
                                 checked = officeDays == count,
                                 onCheckedChange = { checked -> if (checked) onOfficeDaysChange(count) },
                                 buttonSize = ToggleButtonSize.Medium,
+                                shapes = officeDayPillShapes,
                                 interactionSource = officeDayInteractions[index],
                                 modifier = Modifier.weight(1f)
                                     .animateWidth(officeDayInteractions[index])
@@ -521,6 +527,11 @@ private fun StatusButtonGroup(
         Triple("Holiday", "holiday", R.drawable.ic_celebration)
     )
     val interactions = remember { List(options.size) { MutableInteractionSource() } }
+    val statusPillShapes = ToggleButtonShapes(
+        shape = RoundedCornerShape(18.dp),
+        pressedShape = CircleShape,
+        checkedShape = CircleShape
+    )
     val isDark = MaterialTheme.colorScheme.surface == Color(0xFF101014)
 
     ButtonGroup(
@@ -528,8 +539,8 @@ private fun StatusButtonGroup(
             ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
         },
         modifier = Modifier.fillMaxWidth().selectableGroup(),
-        expandedRatio = 0.18f,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+        expandedRatio = 0.24f,
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         options.forEachIndexed { index, (label, value, iconRes) ->
             customItem(
@@ -538,6 +549,7 @@ private fun StatusButtonGroup(
                         checked = current == value,
                         onCheckedChange = { checked -> if (checked) onStatusSelected(value) },
                         buttonSize = ToggleButtonSize.Medium,
+                        shapes = statusPillShapes,
                         interactionSource = interactions[index],
                         colors = ToggleButtonDefaults.colors(
                             checkedContainerColor = when (value) {
