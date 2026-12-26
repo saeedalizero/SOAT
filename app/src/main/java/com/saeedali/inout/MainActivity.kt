@@ -62,24 +62,7 @@ private val SOATFontFamily = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
     FontFamily.SansSerif
 }
 
-private val SOATBaseTypography = Typography()
-private val SOATTypography = Typography(
-    displayLarge = SOATBaseTypography.displayLarge.copy(fontFamily = SOATFontFamily),
-    displayMedium = SOATBaseTypography.displayMedium.copy(fontFamily = SOATFontFamily),
-    displaySmall = SOATBaseTypography.displaySmall.copy(fontFamily = SOATFontFamily),
-    headlineLarge = SOATBaseTypography.headlineLarge.copy(fontFamily = SOATFontFamily),
-    headlineMedium = SOATBaseTypography.headlineMedium.copy(fontFamily = SOATFontFamily),
-    headlineSmall = SOATBaseTypography.headlineSmall.copy(fontFamily = SOATFontFamily),
-    titleLarge = SOATBaseTypography.titleLarge.copy(fontFamily = SOATFontFamily),
-    titleMedium = SOATBaseTypography.titleMedium.copy(fontFamily = SOATFontFamily),
-    titleSmall = SOATBaseTypography.titleSmall.copy(fontFamily = SOATFontFamily),
-    bodyLarge = SOATBaseTypography.bodyLarge.copy(fontFamily = SOATFontFamily),
-    bodyMedium = SOATBaseTypography.bodyMedium.copy(fontFamily = SOATFontFamily),
-    bodySmall = SOATBaseTypography.bodySmall.copy(fontFamily = SOATFontFamily),
-    labelLarge = SOATBaseTypography.labelLarge.copy(fontFamily = SOATFontFamily),
-    labelMedium = SOATBaseTypography.labelMedium.copy(fontFamily = SOATFontFamily),
-    labelSmall = SOATBaseTypography.labelSmall.copy(fontFamily = SOATFontFamily)
-)
+private val SOATTypography = Typography(fontFamily = SOATFontFamily)
 
 private data class DayRecord(
     val status: String = "",
