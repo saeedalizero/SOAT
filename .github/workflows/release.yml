@@ -1,4 +1,4 @@
-name: Build and publish SOAT v0.12
+name: Build and publish SOAT v0.13
 
 on:
   push:
@@ -51,7 +51,7 @@ jobs:
         run: |
           if [ -z "$SOAT_KEYSTORE_BASE64" ] || [ -z "$SOAT_KEYSTORE_PASSWORD" ] || [ -z "$SOAT_KEY_ALIAS" ] || [ -z "$SOAT_KEY_PASSWORD" ]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Release signing secrets are not configured. Only a CI preview APK will be built; no installable release will be published."
+            echo "::notice::Persistent signing secrets are not configured. A one-time debug-signed migration APK will be published; uninstalling the previous app may be required."
             exit 0
           fi
 
@@ -84,7 +84,7 @@ jobs:
       - name: Upload CI preview APK (not for app updates)
         uses: actions/upload-artifact@v4
         with:
-          name: SOAT-Android-0.12-preview
+          name: SOAT-Android-0.13-preview
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -93,22 +93,22 @@ jobs:
         if: steps.signing.outputs.configured == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: SOAT-Android-0.12-release
+          name: SOAT-Android-0.13-release
           path: |
             app/build/outputs/apk/release/app-release.apk
             app/build/outputs/apk/release/app-release.apk.sha256
           if-no-files-found: error
           retention-days: 90
 
-      - name: Publish signed GitHub Release v0.12
+      - name: Publish signed GitHub Release v0.13
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && steps.signing.outputs.configured == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.12
-          name: SOAT v0.12
+          tag_name: v0.13
+          name: SOAT v0.13
           target_commitish: ${{ github.sha }}
           body: |
-            ## SOAT 0.12
+            ## SOAT 0.13
 
             SAZ Office Attendance Tracker
 
@@ -124,32 +124,30 @@ jobs:
             app/build/outputs/apk/release/app-release.apk.sha256
           overwrite_files: true
 
-      - name: Publish one-time migration GitHub Release v0.12 (debug-signed)
+      - name: Publish one-time migration GitHub Release v0.13 (debug-signed)
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && steps.signing.outputs.configured != 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.12
-          name: SOAT v0.12
+          tag_name: v0.13
+          name: SOAT v0.13
           target_commitish: ${{ github.sha }}
           body: |
-            ## SOAT 0.12 — springy attendance punch button
+            ## SOAT 0.13 — springy attendance punch button
 
             This APK is debug-signed because a persistent release keystore has not been configured.
 
-            - Check in / Check out button now uses a spring-driven press animation inspired by the supplied HTML
-            - Press feedback scales the punch control to 95% and animates its corner radius to 24dp; release springs back to the correct Check in or Check out shape
+            - Check in / Check out button now uses a HTML-exact 350ms overshooting press/release easing
+            - Press feedback scales the button to 95%; Check in corners morph from 60dp to 24dp while Check out retains its HTML-defined 36dp radius; release follows the exact cubic-bezier(.34,1.56,.64,1) curve
             - State colors animate smoothly between Check in, Check out and Checked out
             - Preserves the HTML reference-matched light/dark palettes, 12-hour AM/PM time picker, saved top-right theme toggle, calendar and attendance records
             - Preserves the existing 24-hour normalized time storage for calculations
 
-            IMPORTANT: Uninstall the previous SOAT build before installing this APK. This CI debug signing key is not persistent, so later builds may require another reinstall. To enable seamless future updates, configure the four release-signing GitHub Actions secrets and use a persistent keystore.
-
-            IMPORTANT: Uninstall the previous SOAT build before installing this APK. This CI debug signing key is not persistent, so later builds may require another reinstall. To enable seamless future updates, configure the four release-signing GitHub Actions secrets and use a persistent keystore.
+            IMPORTANT: This APK is debug-signed with a non-persistent CI key. Uninstall the previous SOAT build before installing it; future releases may require reinstalling again until a persistent keystore is configured.
           files: app/build/outputs/apk/debug/app-debug.apk
           overwrite_files: true
 
       - name: Release signing setup reminder
         if: steps.signing.outputs.configured != 'true'
         run: |
-          echo "No signed v0.12 release was published."
-          echo "Create one long-lived release keystore, then add SOAT_KEYSTORE_BASE64, SOAT_KEYSTORE_PASSWORD, SOAT_KEY_ALIAS, and SOAT_KEY_PASSWORD as GitHub Actions secrets."
+          echo "SOAT v0.13 is published with a one-time debug signature because persistent signing secrets are not configured."
+          echo "For seamless in-place updates, create one long-lived keystore and add SOAT_KEYSTORE_BASE64, SOAT_KEYSTORE_PASSWORD, SOAT_KEY_ALIAS, and SOAT_KEY_PASSWORD as GitHub Actions secrets."
