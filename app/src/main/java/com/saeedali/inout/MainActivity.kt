@@ -448,6 +448,9 @@ private fun SOATHome(
             Text("Office days a week", style = MaterialTheme.typography.titleLargeEmphasized)
 
             ButtonGroup(
+                overflowIndicator = { menuState ->
+            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+        },
                 modifier = Modifier.fillMaxWidth().selectableGroup(),
                 expandedRatio = 0.18f,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -522,6 +525,9 @@ private fun StatusButtonGroup(
     val isDark = MaterialTheme.colorScheme.surface == Color(0xFF101014)
 
     ButtonGroup(
+        overflowIndicator = { menuState ->
+            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+        },
         modifier = Modifier.fillMaxWidth().selectableGroup(),
         expandedRatio = 0.18f,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
