@@ -48,15 +48,15 @@ import java.util.Locale
 @OptIn(ExperimentalTextApi::class)
 private val SOATFontFamily = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
     FontFamily(
-        Font(R.font.robotoflex, FontWeight.W100, variationSettings = FontVariation.Settings(FontVariation.weight(100), FontVariation.width(100f), FontVariation.slant(0f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
-        Font(R.font.robotoflex, FontWeight.W200, variationSettings = FontVariation.Settings(FontVariation.weight(200), FontVariation.width(100f), FontVariation.slant(0f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
-        Font(R.font.robotoflex, FontWeight.W300, variationSettings = FontVariation.Settings(FontVariation.weight(300), FontVariation.width(100f), FontVariation.slant(0f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
-        Font(R.font.robotoflex, FontWeight.W400, variationSettings = FontVariation.Settings(FontVariation.weight(400), FontVariation.width(100f), FontVariation.slant(0f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
-        Font(R.font.robotoflex, FontWeight.W500, variationSettings = FontVariation.Settings(FontVariation.weight(500), FontVariation.width(100f), FontVariation.slant(0f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
-        Font(R.font.robotoflex, FontWeight.W600, variationSettings = FontVariation.Settings(FontVariation.weight(600), FontVariation.width(100f), FontVariation.slant(0f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
-        Font(R.font.robotoflex, FontWeight.W700, variationSettings = FontVariation.Settings(FontVariation.weight(700), FontVariation.width(100f), FontVariation.slant(0f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
-        Font(R.font.robotoflex, FontWeight.W800, variationSettings = FontVariation.Settings(FontVariation.weight(800), FontVariation.width(100f), FontVariation.slant(0f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
-        Font(R.font.robotoflex, FontWeight.W900, variationSettings = FontVariation.Settings(FontVariation.weight(900), FontVariation.width(100f), FontVariation.slant(0f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f)))
+        Font(R.font.robotoflex, FontWeight.W100, variationSettings = FontVariation.Settings(FontWeight.W100, FontStyle.Normal, FontVariation.width(100f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
+        Font(R.font.robotoflex, FontWeight.W200, variationSettings = FontVariation.Settings(FontWeight.W200, FontStyle.Normal, FontVariation.width(100f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
+        Font(R.font.robotoflex, FontWeight.W300, variationSettings = FontVariation.Settings(FontWeight.W300, FontStyle.Normal, FontVariation.width(100f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
+        Font(R.font.robotoflex, FontWeight.W400, variationSettings = FontVariation.Settings(FontWeight.W400, FontStyle.Normal, FontVariation.width(100f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
+        Font(R.font.robotoflex, FontWeight.W500, variationSettings = FontVariation.Settings(FontWeight.W500, FontStyle.Normal, FontVariation.width(100f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
+        Font(R.font.robotoflex, FontWeight.W600, variationSettings = FontVariation.Settings(FontWeight.W600, FontStyle.Normal, FontVariation.width(100f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
+        Font(R.font.robotoflex, FontWeight.W700, variationSettings = FontVariation.Settings(FontWeight.W700, FontStyle.Normal, FontVariation.width(100f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
+        Font(R.font.robotoflex, FontWeight.W800, variationSettings = FontVariation.Settings(FontWeight.W800, FontStyle.Normal, FontVariation.width(100f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f))),
+        Font(R.font.robotoflex, FontWeight.W900, variationSettings = FontVariation.Settings(FontWeight.W900, FontStyle.Normal, FontVariation.width(100f), FontVariation.Setting("GRAD", 0f), FontVariation.Setting("opsz", 14f)))
     )
 } else {
     FontFamily.SansSerif
