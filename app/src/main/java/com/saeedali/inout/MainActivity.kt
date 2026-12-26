@@ -231,7 +231,7 @@ private fun SOATHome(
             ) {
                 Column(
                     Modifier.fillMaxWidth()
-                        .widthIn(max = (620f / responsiveScale).dp)
+                        .widthIn(max = (440f / responsiveScale).dp)
                         .background(MaterialTheme.colorScheme.background)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 18.dp)
@@ -796,7 +796,7 @@ private fun ProgressBadge(value: String) {
         Text(
             value,
             style = MaterialTheme.typography.displayMediumEmphasized,
-            color = MaterialTheme.colorScheme.onPrimary
+            color = badgeTextColor
         )
     }
 }
