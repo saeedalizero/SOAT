@@ -1,4 +1,4 @@
-name: Build and publish SOAT v0.7
+name: Build and publish SOAT v0.8
 
 on:
   push:
@@ -40,43 +40,94 @@ jobs:
           unzip -q /tmp/gradle.zip -d /opt
           echo "/opt/gradle-9.6.0/bin" >> "$GITHUB_PATH"
 
-      - name: Build APKs
-        run: gradle --no-daemon assembleDebug assembleRelease
+      - name: Configure persistent release signing
+        id: signing
+        shell: bash
+        env:
+          SOAT_KEYSTORE_BASE64: ${{ secrets.SOAT_KEYSTORE_BASE64 }}
+          SOAT_KEYSTORE_PASSWORD: ${{ secrets.SOAT_KEYSTORE_PASSWORD }}
+          SOAT_KEY_ALIAS: ${{ secrets.SOAT_KEY_ALIAS }}
+          SOAT_KEY_PASSWORD: ${{ secrets.SOAT_KEY_PASSWORD }}
+        run: |
+          if [ -z "$SOAT_KEYSTORE_BASE64" ] || [ -z "$SOAT_KEYSTORE_PASSWORD" ] || [ -z "$SOAT_KEY_ALIAS" ] || [ -z "$SOAT_KEY_PASSWORD" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Release signing secrets are not configured. Only a CI preview APK will be built; no installable release will be published."
+            exit 0
+          fi
 
-      - name: Upload APK artifacts
+          KEYSTORE_PATH="$RUNNER_TEMP/soat-release.jks"
+          printf '%s' "$SOAT_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          echo "SOAT_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - name: Build debug APK for CI validation only
+        run: gradle --no-daemon assembleDebug
+
+      - name: Build signed release APK
+        if: steps.signing.outputs.configured == 'true'
+        env:
+          SOAT_KEYSTORE_PASSWORD: ${{ secrets.SOAT_KEYSTORE_PASSWORD }}
+          SOAT_KEY_ALIAS: ${{ secrets.SOAT_KEY_ALIAS }}
+          SOAT_KEY_PASSWORD: ${{ secrets.SOAT_KEY_PASSWORD }}
+        run: gradle --no-daemon assembleRelease
+
+      - name: Verify release signature and package ID
+        if: steps.signing.outputs.configured == 'true'
+        shell: bash
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | head -n 1 | grep -F "com.saeedali.inout.debug"
+          sha256sum "$APK" > "$APK.sha256"
+
+      - name: Upload CI preview APK (not for app updates)
         uses: actions/upload-artifact@v4
         with:
-          name: SOAT-Android-0.7
-          path: |
-            app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/apk/release/app-release-unsigned.apk
+          name: SOAT-Android-0.8-preview
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 14
 
-      - name: Publish GitHub Release v0.7
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+      - name: Upload signed release APK
+        if: steps.signing.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: SOAT-Android-0.8-release
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/app-release.apk.sha256
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish GitHub Release v0.8
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && steps.signing.outputs.configured == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.7
-          name: SOAT v0.7
+          tag_name: v0.8
+          name: SOAT v0.8
           target_commitish: ${{ github.sha }}
           body: |
-            ## SOAT 0.7
+            ## SOAT 0.8
 
             SAZ Office Attendance Tracker
 
-            - Native Kotlin Android app using Google Roboto Flex and Material Symbols Rounded
-            - Jetpack Compose + Material 3 Expressive 1.5.0
-            - Connected morphing toggle buttons and emphasized typography
-            - Compose-native vibrant time picker
-            - Material 3 Expressive spring motion with coordinated button-width movement
+            - Material 3 Expressive pill and stadium button shapes
+            - Spring-based pressed morphing and coordinated neighboring-button compression
+            - Roboto Flex typography and Material Symbols Rounded
             - Office / Home / Leave / Holiday tracking
-            - Monthly calendar and attendance summary
-            - Office-days-per-week setting
-            - Local on-device storage
+            - Monthly calendar, attendance summary, and office-days-per-week selector
+            - Persistent, keystore-backed APK signing for in-place updates
             - Android 7.0+ (API 24+)
 
-            Download the debug APK to install directly. The release APK is unsigned.
+            Install the signed app-release.apk. Future updates must use the same signing keystore.
           files: |
-            app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/apk/release/app-release-unsigned.apk
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/app-release.apk.sha256
           overwrite_files: true
+
+      - name: Release signing setup reminder
+        if: steps.signing.outputs.configured != 'true'
+        run: |
+          echo "No v0.8 release was published."
+          echo "Create one long-lived release keystore, then add SOAT_KEYSTORE_BASE64, SOAT_KEYSTORE_PASSWORD, SOAT_KEY_ALIAS, and SOAT_KEY_PASSWORD as GitHub Actions secrets."
