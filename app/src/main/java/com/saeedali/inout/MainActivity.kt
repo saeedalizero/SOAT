@@ -2,6 +2,7 @@ package com.saeedali.inout
 
 import android.os.Bundle
 import android.os.Build
+import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.animateDpAsState
@@ -23,8 +24,13 @@ import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font
@@ -70,21 +76,22 @@ private data class DayRecord(
     val checkOut: String = ""
 )
 
-private val Purple = Color(0xFF6045C5)
-private val Teal = Color(0xFF006B61)
-private val Pink = Color(0xFFB93870)
-private val Amber = Color(0xFF805800)
+private val Purple = Color(0xFF5B3CC4)
+private val Teal = Color(0xFF006A60)
+private val Pink = Color(0xFFA8326B)
+private val Amber = Color(0xFF7D5700)
 
 class MainActivity : ComponentActivity() {
     private val records = mutableStateMapOf<String, DayRecord>()
-    private var officeDays by mutableIntStateOf(5)
+    private var officeDays by mutableIntStateOf(3)
     private var darkTheme by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("inout_attendance", MODE_PRIVATE)
-        officeDays = prefs.getInt("office_days", 5).coerceIn(1, 5)
-        darkTheme = prefs.getBoolean("theme_dark", true)
+        officeDays = prefs.getInt("office_days", 3).coerceIn(1, 5)
+        val systemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        darkTheme = prefs.getBoolean("theme_dark", systemDark)
         prefs.all.forEach { (key, value) ->
             if (key.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && value is String) {
                 records[key] = DayRecord(
@@ -127,34 +134,37 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updateSystemBars(dark: Boolean) {
-        window.statusBarColor = if (dark) android.graphics.Color.rgb(16, 16, 20) else android.graphics.Color.rgb(253, 247, 255)
-        window.navigationBarColor = if (dark) android.graphics.Color.rgb(16, 16, 20) else android.graphics.Color.rgb(253, 247, 255)
+        window.statusBarColor = if (dark) android.graphics.Color.rgb(20, 18, 24) else android.graphics.Color.rgb(253, 247, 255)
+        window.navigationBarColor = if (dark) android.graphics.Color.rgb(20, 18, 24) else android.graphics.Color.rgb(253, 247, 255)
         window.decorView.systemUiVisibility = if (dark) 0 else android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
     }
 }
 
 @Composable
 private fun SOATTheme(dark: Boolean, content: @Composable () -> Unit) {
-    // Brand-seeded expressive light palette: container labels use deeper tone-30 hues.
+    // Palette follows the uploaded HTML reference in both themes.
     val light = lightColorScheme(
-        primary = Purple, onPrimary = Color.White, primaryContainer = Color(0xFFE7DEFF),
-        onPrimaryContainer = Color(0xFF4F378B), secondary = Teal,
-        secondaryContainer = Color(0xFF9EF2E3), onSecondaryContainer = Color(0xFF004D46),
-        tertiary = Pink, tertiaryContainer = Color(0xFFFFD9E6), onTertiaryContainer = Color(0xFF762344),
+        primary = Purple, onPrimary = Color.White,
+        primaryContainer = Color(0xFFE7DEFF), onPrimaryContainer = Color(0xFF1C0062),
+        secondary = Teal, onSecondary = Color.White,
+        secondaryContainer = Color(0xFF9EF2E3), onSecondaryContainer = Color(0xFF00201C),
+        tertiary = Pink, onTertiary = Color.White,
+        tertiaryContainer = Color(0xFFFFD9E6), onTertiaryContainer = Color(0xFF3E0022),
         errorContainer = Color(0xFFF9DEDC), onErrorContainer = Color(0xFF8C1D18),
         surface = Color(0xFFFDF7FF), onSurface = Color(0xFF1D1B21),
-        surfaceVariant = Color(0xFFEAE4EE), onSurfaceVariant = Color(0xFF49454F),
+        surfaceVariant = Color(0xFFE8E1EE), onSurfaceVariant = Color(0xFF49454F),
         background = Color(0xFFFDF7FF)
     )
     val night = darkColorScheme(
-        primary = Color(0xFFCBBDFF), onPrimary = Color(0xFF30118A),
+        primary = Color(0xFFCBBeFF), onPrimary = Color(0xFF2D0C8F),
         primaryContainer = Color(0xFF4320AB), onPrimaryContainer = Color(0xFFE7DEFF),
-        secondary = Color(0xFF82D5C8), secondaryContainer = Color(0xFF005048),
-        onSecondaryContainer = Color(0xFF9EF2E3), tertiary = Color(0xFFFFB0CD),
+        secondary = Color(0xFF82D5C8), onSecondary = Color(0xFF00201C),
+        secondaryContainer = Color(0xFF005048), onSecondaryContainer = Color(0xFF9EF2E3),
+        tertiary = Color(0xFFFFB0CD), onTertiary = Color(0xFF3E0022),
         tertiaryContainer = Color(0xFF881252), onTertiaryContainer = Color(0xFFFFD9E6),
-        surface = Color(0xFF101014), onSurface = Color(0xFFF0ECF5),
-        surfaceVariant = Color(0xFF25242B), onSurfaceVariant = Color(0xFFD0CAD7),
-        background = Color(0xFF101014)
+        surface = Color(0xFF141218), onSurface = Color(0xFFE6E0E9),
+        surfaceVariant = Color(0xFF36343B), onSurfaceVariant = Color(0xFFCAC4D0),
+        background = Color(0xFF141218)
     )
     MaterialExpressiveTheme(
         colorScheme = if (dark) night else light,
@@ -188,7 +198,7 @@ private fun SOATHome(
     val homeCount = monthRecords.count { (key, record) -> key <= dateKey(today) && record.status == "home" }
     val leaveCount = monthRecords.count { it.value.status == "leave" }
     val holidayCount = monthRecords.count { it.value.status == "holiday" }
-    val scheduled = countWeekdays(month)
+    val scheduled = countWorkdays(month, monthRecords)
     val goal = kotlin.math.ceil(scheduled * officeDays / 5.0).toInt()
     val remaining = (goal - officeCount).coerceAtLeast(0)
     val remainingWorkdays = countRemainingWeekdays(month, today, records)
@@ -254,23 +264,23 @@ private fun SOATHome(
                     }
                     onRecordChange(selectedKey, updated)
                 },
-                shapes = if (isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isNotBlank()) {
-                    ButtonDefaults.shapes(shape = RoundedCornerShape(22.dp), pressedShape = RoundedCornerShape(18.dp))
+                shapes = if (isOffice && selected.checkIn.isNotBlank()) {
+                    ButtonDefaults.shapes(shape = RoundedCornerShape(36.dp), pressedShape = RoundedCornerShape(24.dp))
                 } else {
-                    ButtonDefaults.shapes(shape = CircleShape, pressedShape = RoundedCornerShape(26.dp))
+                    ButtonDefaults.shapes(shape = CircleShape, pressedShape = RoundedCornerShape(24.dp))
                 },
                 enabled = !(isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isNotBlank()),
-                modifier = Modifier.fillMaxWidth().height(88.dp),
+                modifier = Modifier.fillMaxWidth().height(120.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = when {
-                        isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isBlank() -> Color(0xFFFFB0C8)
+                        isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isBlank() -> MaterialTheme.colorScheme.tertiary
                         isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isNotBlank() -> MaterialTheme.colorScheme.surfaceVariant
-                        else -> Color(0xFFCDBFFF)
+                        else -> MaterialTheme.colorScheme.primary
                     },
                     contentColor = when {
-                        isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isBlank() -> Color(0xFF4B102B)
+                        isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isBlank() -> MaterialTheme.colorScheme.onTertiary
                         isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isNotBlank() -> MaterialTheme.colorScheme.onSurfaceVariant
-                        else -> Color(0xFF32147B)
+                        else -> MaterialTheme.colorScheme.onPrimary
                     },
                     disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                     disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -291,14 +301,14 @@ private fun SOATHome(
                 Text(
                     when {
                         isOffice && selected.checkIn.isNotBlank() && selected.checkOut.isNotBlank() -> "Checked out"
-                        isOffice && selected.checkIn.isNotBlank() -> "Check Out"
-                        else -> "Check In"
+                        isOffice && selected.checkIn.isNotBlank() -> "Check out"
+                        else -> "Check in"
                     }, style = MaterialTheme.typography.titleLargeEmphasized
                 )
             }
         }
 
-        StatusButtonGroup(current = selected.status) { status ->
+        StatusButtonGroup(current = selected.status, darkTheme = darkTheme) { status ->
             val updated = if (status == "office") {
                 selected.copy(status = status)
             } else {
@@ -322,8 +332,9 @@ private fun SOATHome(
         }
 
         Surface(
-            color = Color(0xFF4B20AD),
-            shape = RoundedCornerShape(30.dp),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            shape = RoundedCornerShape(36.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(Modifier.padding(horizontal = 20.dp, vertical = 22.dp)) {
@@ -331,11 +342,7 @@ private fun SOATHome(
                     ProgressBadge(officeCount.toString())
                     Spacer(Modifier.width(18.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(
-                            "of $goal office days",
-                            style = MaterialTheme.typography.titleLargeEmphasized,
-                            color = Color(0xFFF5F0FF)
-                        )
+                        Text("of $goal office days", style = MaterialTheme.typography.titleLargeEmphasized)
                         Spacer(Modifier.height(5.dp))
                         Text(
                             when {
@@ -343,34 +350,27 @@ private fun SOATHome(
                                 monthKey(month) < dateKey(today).take(7) -> "$remaining short of the target."
                                 else -> "$remaining to go, $remainingWorkdays workdays left."
                             },
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = Color(0xFFE1D7FF)
+                            style = MaterialTheme.typography.bodyLarge
                         )
                     }
                 }
                 Spacer(Modifier.height(18.dp))
-                Box(
-                    Modifier.fillMaxWidth().height(7.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF24154B))
-                ) {
-                    Box(
-                        Modifier.fillMaxWidth(progress).fillMaxHeight()
-                            .clip(CircleShape)
-                            .background(Color(0xFFCDBFFF))
-                    )
-                }
+                AttendanceWave(progress = progress)
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                MetricTile(homeCount.toString(), "Home days", Modifier.weight(1f), if (darkTheme) Color(0xFF00584D) else Color(0xFFBDEFE5), if (darkTheme) Color(0xFFD4FFF5) else Color(0xFF004D45))
-                MetricTile(leaveCount.toString(), "Leave days", Modifier.weight(1f), if (darkTheme) Color(0xFF941052) else Color(0xFFFFD4E2), if (darkTheme) Color(0xFFFFE6EF) else Color(0xFF70143E))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                MetricTile(homeCount.toString(), "Home days", Modifier.weight(1f), MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer,
+                    RoundedCornerShape(topStart = 36.dp, topEnd = 12.dp, bottomStart = 12.dp, bottomEnd = 12.dp))
+                MetricTile(leaveCount.toString(), "Leave days", Modifier.weight(1f), MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer,
+                    RoundedCornerShape(topStart = 12.dp, topEnd = 36.dp, bottomStart = 12.dp, bottomEnd = 12.dp))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                MetricTile(holidayCount.toString(), "Holidays", Modifier.weight(1f), if (darkTheme) Color(0xFF704D00) else Color(0xFFFFE6A9), if (darkTheme) Color(0xFFFFE7A8) else Color(0xFF5C4100))
-                MetricTile(hoursText, "Office hours", Modifier.weight(1f), if (darkTheme) Color(0xFF34343B) else Color(0xFFE7E2EB), MaterialTheme.colorScheme.onSurface)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                MetricTile(holidayCount.toString(), "Holidays", Modifier.weight(1f), if (darkTheme) Color(0xFF5E4100) else Color(0xFFFFDEA8), if (darkTheme) Color(0xFFFFDEA8) else Color(0xFF271900),
+                    RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 36.dp, bottomEnd = 12.dp))
+                MetricTile(hoursText, "Office hours", Modifier.weight(1f), MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant,
+                    RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 12.dp, bottomEnd = 36.dp))
             }
         }
 
@@ -422,6 +422,7 @@ private fun SOATHome(
                                     status = record?.status.orEmpty(),
                                     selected = key == selectedKey,
                                     today = key == dateKey(today),
+                                    future = key > dateKey(today),
                                     darkTheme = darkTheme,
                                     modifier = Modifier.weight(1f)
                                 ) { selectedKey = key }
@@ -542,6 +543,7 @@ private fun SOATHome(
 @Composable
 private fun StatusButtonGroup(
     current: String,
+    darkTheme: Boolean,
     onStatusSelected: (String) -> Unit
 ) {
     val options = listOf(
@@ -571,8 +573,6 @@ private fun StatusButtonGroup(
             checkedShape = CircleShape
         )
     }
-    val isDark = MaterialTheme.colorScheme.surface == Color(0xFF101014)
-
     ButtonGroup(
         overflowIndicator = { menuState ->
             ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
@@ -592,16 +592,16 @@ private fun StatusButtonGroup(
                         interactionSource = interactions[index],
                         colors = ToggleButtonDefaults.colors(
                             checkedContainerColor = when (value) {
-                                "office" -> if (isDark) Color(0xFFCDBFFF) else Color(0xFFE0D6FF)
-                                "home" -> if (isDark) Color(0xFF80D9CA) else Color(0xFFBDEFE5)
-                                "leave" -> if (isDark) Color(0xFFFFB0C8) else Color(0xFFFFD4E2)
-                                else -> if (isDark) Color(0xFFFFD06E) else Color(0xFFFFE6A9)
+                                "office" -> MaterialTheme.colorScheme.primaryContainer
+                                "home" -> MaterialTheme.colorScheme.secondaryContainer
+                                "leave" -> MaterialTheme.colorScheme.tertiaryContainer
+                                else -> if (darkTheme) Color(0xFF5E4100) else Color(0xFFFFDEA8)
                             },
                             checkedContentColor = when (value) {
-                                "office" -> Color(0xFF32147B)
-                                "home" -> Color(0xFF004D45)
-                                "leave" -> Color(0xFF70143E)
-                                else -> Color(0xFF5C4100)
+                                "office" -> MaterialTheme.colorScheme.onPrimaryContainer
+                                "home" -> MaterialTheme.colorScheme.onSecondaryContainer
+                                "leave" -> MaterialTheme.colorScheme.onTertiaryContainer
+                                else -> if (darkTheme) Color(0xFFFFDEA8) else Color(0xFF271900)
                             }
                         ),
                         modifier = Modifier.weight(1f)
@@ -639,7 +639,7 @@ private fun TimeTile(label: String, time: String, modifier: Modifier, onClick: (
         modifier = modifier
             .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick),
-        color = if (MaterialTheme.colorScheme.background == Color(0xFF101014)) Color(0xFF303037) else MaterialTheme.colorScheme.surfaceVariant,
+        color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(18.dp)
     ) {
         Column {
@@ -662,11 +662,12 @@ private fun MetricTile(
     label: String,
     modifier: Modifier,
     containerColor: Color,
-    contentColor: Color
+    contentColor: Color,
+    shape: Shape = RoundedCornerShape(24.dp)
 ) {
     Surface(
         modifier = modifier.height(104.dp),
-        shape = RoundedCornerShape(24.dp),
+        shape = shape,
         color = containerColor
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.Center) {
@@ -682,6 +683,7 @@ private fun CalendarDay(
     status: String,
     selected: Boolean,
     today: Boolean,
+    future: Boolean,
     darkTheme: Boolean,
     modifier: Modifier,
     onClick: () -> Unit
@@ -692,16 +694,17 @@ private fun CalendarDay(
         label = "calendarDayShape"
     )
     val tint = when (status) {
-        "office" -> if (darkTheme) Color(0xFF5C39C8) else Color(0xFF7655D7)
-        "home" -> if (darkTheme) Color(0xFF08796C) else Color(0xFF45A99A)
-        "leave" -> if (darkTheme) Color(0xFFB32770) else Color(0xFFD65A8C)
-        "holiday" -> if (darkTheme) Color(0xFF996900) else Color(0xFFD19A24)
+        "office" -> if (darkTheme) Color(0xFFCBBeFF) else Purple
+        "home" -> if (darkTheme) Color(0xFF82D5C8) else Teal
+        "leave" -> if (darkTheme) Color(0xFFFFB0CD) else Pink
+        "holiday" -> if (darkTheme) Color(0xFFF6BD49) else Amber
         else -> Color.Transparent
     }
-    val textColor = if (darkTheme) Color(0xFFF8F4FF) else Color.White
+    val textColor = if (darkTheme) Color(0xFF141218) else Color.White
     val dayShape = RoundedCornerShape(animatedCorner)
     Box(
         modifier.height(48.dp)
+            .alpha(if (future && status.isNotEmpty()) 0.55f else 1f)
             .clip(dayShape)
             .background(if (status.isNotEmpty()) tint else if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
             .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, dayShape) else Modifier)
@@ -711,6 +714,45 @@ private fun CalendarDay(
         Text(day.toString(), color = if (status.isNotEmpty()) textColor else MaterialTheme.colorScheme.onSurface, style = if (today || selected) MaterialTheme.typography.titleSmallEmphasized else MaterialTheme.typography.labelLarge)
         if (today && !selected) {
             Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+        }
+    }
+}
+
+@Composable
+private fun AttendanceWave(progress: Float) {
+    val activeColor = MaterialTheme.colorScheme.primary
+    val trackColor = MaterialTheme.colorScheme.surface
+    Canvas(Modifier.fillMaxWidth().height(16.dp)) {
+        val unit = 1.dp.toPx()
+        val start = 3f * unit
+        val right = size.width - start
+        val end = start + right * progress.coerceIn(0f, 1f)
+        val centerY = size.height / 2f
+        val amplitude = 4f * unit
+        val stroke = Stroke(width = 6f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+        val trackStart = if (progress > 0f) minOf(end + 12f * unit, right) else start
+        if (trackStart < size.width - start) {
+            val track = Path().apply {
+                moveTo(trackStart, centerY)
+                lineTo(size.width - start, centerY)
+            }
+            drawPath(track, trackColor, style = stroke)
+        }
+
+        if (progress > 0f) {
+            val active = Path().apply {
+                moveTo(start, centerY)
+                var x = start
+                while (x < end) {
+                    val phase = ((x - start) / (36f * unit)) * (2f * Math.PI.toFloat())
+                    lineTo(x, centerY + amplitude * kotlin.math.sin(phase))
+                    x += 2f * unit
+                }
+                val phase = ((end - start) / (36f * unit)) * (2f * Math.PI.toFloat())
+                lineTo(end, centerY + amplitude * kotlin.math.sin(phase))
+            }
+            drawPath(active, activeColor, style = stroke)
         }
     }
 }
@@ -747,12 +789,12 @@ private fun ProgressBadge(value: String) {
                 badgePath.quadraticTo(current.x, current.y, nextMidpoint.x, nextMidpoint.y)
             }
             badgePath.close()
-            drawPath(badgePath, Color(0xFFD4C8FF))
+            drawPath(badgePath, MaterialTheme.colorScheme.primary)
         }
         Text(
             value,
             style = MaterialTheme.typography.displayMediumEmphasized,
-            color = Color(0xFF32147B)
+            color = MaterialTheme.colorScheme.onPrimary
         )
     }
 }
@@ -799,6 +841,18 @@ private fun countWeekdays(month: Calendar): Int {
     return total
 }
 
+private fun countWorkdays(month: Calendar, records: Map<String, DayRecord>): Int {
+    val c = month.clone() as Calendar
+    c.set(Calendar.DAY_OF_MONTH, 1)
+    var total = 0
+    for (day in 1..c.getActualMaximum(Calendar.DAY_OF_MONTH)) {
+        c.set(Calendar.DAY_OF_MONTH, day)
+        val status = records[dateKey(c)]?.status
+        if (c.get(Calendar.DAY_OF_WEEK) !in listOf(Calendar.SATURDAY, Calendar.SUNDAY) && status != "leave" && status != "holiday") total++
+    }
+    return total
+}
+
 private fun countRemainingWeekdays(month: Calendar, today: Calendar, records: Map<String, DayRecord>): Int {
     if (month.get(Calendar.YEAR) != today.get(Calendar.YEAR) || month.get(Calendar.MONTH) != today.get(Calendar.MONTH)) return 0
     val c = today.clone() as Calendar
@@ -806,7 +860,9 @@ private fun countRemainingWeekdays(month: Calendar, today: Calendar, records: Ma
     while (c.get(Calendar.MONTH) == month.get(Calendar.MONTH)) {
         val key = dateKey(c)
         val status = records[key]?.status
-        if (c.get(Calendar.DAY_OF_WEEK) !in listOf(Calendar.SATURDAY, Calendar.SUNDAY) && status != "leave" && status != "holiday") total++
+        val isWorkday = c.get(Calendar.DAY_OF_WEEK) !in listOf(Calendar.SATURDAY, Calendar.SUNDAY) && status != "leave" && status != "holiday"
+        val isRemaining = (key > dateKey(today) && status != "home") || (key == dateKey(today) && status.isNullOrBlank())
+        if (isWorkday && isRemaining) total++
         c.add(Calendar.DAY_OF_MONTH, 1)
     }
     return total
