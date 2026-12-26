@@ -448,6 +448,7 @@ private fun SOATHome(
             Text("Office days a week", style = MaterialTheme.typography.titleLargeEmphasized)
 
 
+
             val officeDayInteractions = remember { List(5) { MutableInteractionSource() } }
             ButtonGroup(
                 overflowIndicator = { menuState ->
@@ -523,6 +524,7 @@ private fun SOATHome(
 
 
 
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun StatusButtonGroup(
@@ -587,9 +589,7 @@ private fun StatusButtonGroup(
                 menuContent = { _ ->
                     DropdownMenuItem(
                         text = { Text(label) },
-                        leadingIcon = {
-                            Icon(painter = painterResource(iconRes), contentDescription = null)
-                        },
+                        leadingIcon = { Icon(painter = painterResource(iconRes), contentDescription = null) },
                         onClick = { onStatusSelected(value) },
                         interactionSource = interactions[index]
                     )
