@@ -759,6 +759,8 @@ private fun AttendanceWave(progress: Float) {
 
 @Composable
 private fun ProgressBadge(value: String) {
+    val badgeColor = MaterialTheme.colorScheme.primary
+    val badgeTextColor = MaterialTheme.colorScheme.onPrimary
     Box(Modifier.size(112.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val badgePath = Path()
@@ -789,7 +791,7 @@ private fun ProgressBadge(value: String) {
                 badgePath.quadraticTo(current.x, current.y, nextMidpoint.x, nextMidpoint.y)
             }
             badgePath.close()
-            drawPath(badgePath, MaterialTheme.colorScheme.primary)
+            drawPath(badgePath, badgeColor)
         }
         Text(
             value,
