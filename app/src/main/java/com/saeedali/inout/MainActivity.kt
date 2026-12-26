@@ -447,28 +447,40 @@ private fun SOATHome(
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Office days a week", style = MaterialTheme.typography.titleLargeEmphasized)
 
+
+            val officeDayInteractions = remember { List(5) { MutableInteractionSource() } }
             ButtonGroup(
                 overflowIndicator = { menuState ->
-            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
-        },
+                    ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+                },
                 modifier = Modifier.fillMaxWidth().selectableGroup(),
                 expandedRatio = 0.18f,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                (1..5).forEach { count ->
-                    val interactionSource = remember(count) { MutableInteractionSource() }
-                    ToggleButton(
-                        checked = officeDays == count,
-                        onCheckedChange = { checked -> if (checked) onOfficeDaysChange(count) },
-                        buttonSize = ToggleButtonSize.Medium,
-                        interactionSource = interactionSource,
-                        modifier = Modifier.weight(1f)
-                            .animateWidth(interactionSource)
-                            .semantics { role = Role.RadioButton },
-                        contentPadding = PaddingValues(horizontal = 0.dp)
-                    ) {
-                        Text(count.toString(), style = MaterialTheme.typography.titleMediumEmphasized)
-                    }
+                (1..5).forEachIndexed { index, count ->
+                    customItem(
+                        buttonGroupContent = {
+                            ToggleButton(
+                                checked = officeDays == count,
+                                onCheckedChange = { checked -> if (checked) onOfficeDaysChange(count) },
+                                buttonSize = ToggleButtonSize.Medium,
+                                interactionSource = officeDayInteractions[index],
+                                modifier = Modifier.weight(1f)
+                                    .animateWidth(officeDayInteractions[index])
+                                    .semantics { role = Role.RadioButton },
+                                contentPadding = PaddingValues(horizontal = 0.dp)
+                            ) {
+                                Text(count.toString(), style = MaterialTheme.typography.titleMediumEmphasized)
+                            }
+                        },
+                        menuContent = { _ ->
+                            DropdownMenuItem(
+                                text = { Text("$count office days per week") },
+                                onClick = { onOfficeDaysChange(count) },
+                                interactionSource = officeDayInteractions[index]
+                            )
+                        }
+                    )
                 }
             }
         }
@@ -510,6 +522,7 @@ private fun SOATHome(
 }
 
 
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun StatusButtonGroup(
@@ -522,6 +535,7 @@ private fun StatusButtonGroup(
         Triple("Leave", "leave", R.drawable.ic_beach_access),
         Triple("Holiday", "holiday", R.drawable.ic_celebration)
     )
+    val interactions = remember { List(options.size) { MutableInteractionSource() } }
     val isDark = MaterialTheme.colorScheme.surface == Color(0xFF101014)
 
     ButtonGroup(
@@ -532,42 +546,55 @@ private fun StatusButtonGroup(
         expandedRatio = 0.18f,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        options.forEach { (label, value, iconRes) ->
-            val interactionSource = remember(value) { MutableInteractionSource() }
-            ToggleButton(
-                checked = current == value,
-                onCheckedChange = { checked -> if (checked) onStatusSelected(value) },
-                buttonSize = ToggleButtonSize.Medium,
-                interactionSource = interactionSource,
-                colors = ToggleButtonDefaults.colors(
-                    checkedContainerColor = when (value) {
-                        "office" -> if (isDark) Color(0xFFCDBFFF) else Color(0xFFE0D6FF)
-                        "home" -> if (isDark) Color(0xFF80D9CA) else Color(0xFFBDEFE5)
-                        "leave" -> if (isDark) Color(0xFFFFB0C8) else Color(0xFFFFD4E2)
-                        else -> if (isDark) Color(0xFFFFD06E) else Color(0xFFFFE6A9)
-                    },
-                    checkedContentColor = when (value) {
-                        "office" -> Color(0xFF32147B)
-                        "home" -> Color(0xFF004D45)
-                        "leave" -> Color(0xFF70143E)
-                        else -> Color(0xFF5C4100)
+        options.forEachIndexed { index, (label, value, iconRes) ->
+            customItem(
+                buttonGroupContent = {
+                    ToggleButton(
+                        checked = current == value,
+                        onCheckedChange = { checked -> if (checked) onStatusSelected(value) },
+                        buttonSize = ToggleButtonSize.Medium,
+                        interactionSource = interactions[index],
+                        colors = ToggleButtonDefaults.colors(
+                            checkedContainerColor = when (value) {
+                                "office" -> if (isDark) Color(0xFFCDBFFF) else Color(0xFFE0D6FF)
+                                "home" -> if (isDark) Color(0xFF80D9CA) else Color(0xFFBDEFE5)
+                                "leave" -> if (isDark) Color(0xFFFFB0C8) else Color(0xFFFFD4E2)
+                                else -> if (isDark) Color(0xFFFFD06E) else Color(0xFFFFE6A9)
+                            },
+                            checkedContentColor = when (value) {
+                                "office" -> Color(0xFF32147B)
+                                "home" -> Color(0xFF004D45)
+                                "leave" -> Color(0xFF70143E)
+                                else -> Color(0xFF5C4100)
+                            }
+                        ),
+                        modifier = Modifier.weight(1f)
+                            .animateWidth(interactions[index])
+                            .height(68.dp)
+                            .semantics { role = Role.RadioButton },
+                        icon = {
+                            Icon(
+                                painter = painterResource(iconRes),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        contentPadding = PaddingValues(horizontal = 3.dp, vertical = 8.dp)
+                    ) {
+                        Text(label, style = MaterialTheme.typography.labelMediumEmphasized, maxLines = 1)
                     }
-                ),
-                modifier = Modifier.weight(1f)
-                    .animateWidth(interactionSource)
-                    .height(68.dp)
-                    .semantics { role = Role.RadioButton },
-                icon = {
-                    Icon(
-                        painter = painterResource(iconRes),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
                 },
-                contentPadding = PaddingValues(horizontal = 3.dp, vertical = 8.dp)
-            ) {
-                Text(label, style = MaterialTheme.typography.labelMediumEmphasized, maxLines = 1)
-            }
+                menuContent = { _ ->
+                    DropdownMenuItem(
+                        text = { Text(label) },
+                        leadingIcon = {
+                            Icon(painter = painterResource(iconRes), contentDescription = null)
+                        },
+                        onClick = { onStatusSelected(value) },
+                        interactionSource = interactions[index]
+                    )
+                }
+            )
         }
     }
 }
