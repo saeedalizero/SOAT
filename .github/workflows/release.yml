@@ -100,7 +100,7 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      - name: Publish GitHub Release v0.9
+      - name: Publish signed GitHub Release v0.9
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && steps.signing.outputs.configured == 'true'
         uses: softprops/action-gh-release@v2
         with:
@@ -125,6 +125,27 @@ jobs:
           files: |
             app/build/outputs/apk/release/app-release.apk
             app/build/outputs/apk/release/app-release.apk.sha256
+          overwrite_files: true
+
+      - name: Publish one-time migration GitHub Release v0.9 (debug-signed)
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && steps.signing.outputs.configured != 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.9
+          name: SOAT v0.9
+          target_commitish: ${{ github.sha }}
+          body: |
+            ## SOAT 0.9 — one-time migration build
+
+            This APK is debug-signed because a persistent release keystore has not been configured.
+
+            - Reference-matched segmented pills with rounded outer ends and compact inner joins
+            - Smooth 12-scallop progress badge with curved edges
+            - Material 3 Expressive motion and styling
+            - Office / Home / Leave / Holiday tracking
+
+            IMPORTANT: Uninstall the previous SOAT build before installing this APK. This CI debug signing key is not persistent, so later builds may require another reinstall. To enable seamless future updates, configure the four release-signing GitHub Actions secrets and use a persistent keystore.
+          files: app/build/outputs/apk/debug/app-debug.apk
           overwrite_files: true
 
       - name: Release signing setup reminder
