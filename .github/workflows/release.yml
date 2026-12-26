@@ -1,4 +1,4 @@
-name: Build and publish SOAT v0.9
+name: Build and publish SOAT v0.10
 
 on:
   push:
@@ -84,7 +84,7 @@ jobs:
       - name: Upload CI preview APK (not for app updates)
         uses: actions/upload-artifact@v4
         with:
-          name: SOAT-Android-0.9-preview
+          name: SOAT-Android-0.10-preview
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -93,22 +93,22 @@ jobs:
         if: steps.signing.outputs.configured == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: SOAT-Android-0.9-release
+          name: SOAT-Android-0.10-release
           path: |
             app/build/outputs/apk/release/app-release.apk
             app/build/outputs/apk/release/app-release.apk.sha256
           if-no-files-found: error
           retention-days: 90
 
-      - name: Publish signed GitHub Release v0.9
+      - name: Publish signed GitHub Release v0.10
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && steps.signing.outputs.configured == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.9
-          name: SOAT v0.9
+          tag_name: v0.10
+          name: SOAT v0.10
           target_commitish: ${{ github.sha }}
           body: |
-            ## SOAT 0.9
+            ## SOAT 0.10
 
             SAZ Office Attendance Tracker
 
@@ -127,15 +127,15 @@ jobs:
             app/build/outputs/apk/release/app-release.apk.sha256
           overwrite_files: true
 
-      - name: Publish one-time migration GitHub Release v0.9 (debug-signed)
+      - name: Publish one-time migration GitHub Release v0.10 (debug-signed)
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && steps.signing.outputs.configured != 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.9
-          name: SOAT v0.9
+          tag_name: v0.10
+          name: SOAT v0.10
           target_commitish: ${{ github.sha }}
           body: |
-            ## SOAT 0.9 — one-time migration build
+            ## SOAT 0.10 — one-time migration build
 
             This APK is debug-signed because a persistent release keystore has not been configured.
 
@@ -151,5 +151,5 @@ jobs:
       - name: Release signing setup reminder
         if: steps.signing.outputs.configured != 'true'
         run: |
-          echo "No v0.9 release was published."
+          echo "No v0.10 release was published."
           echo "Create one long-lived release keystore, then add SOAT_KEYSTORE_BASE64, SOAT_KEYSTORE_PASSWORD, SOAT_KEY_ALIAS, and SOAT_KEY_PASSWORD as GitHub Actions secrets."
